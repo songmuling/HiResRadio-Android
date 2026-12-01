@@ -2979,3 +2979,92 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
         max-height: 44dvh;
     }
 }
+
+/* 手机横屏紧凑双栏桌面台机模式 */
+@media (max-height: 540px) and (orientation: landscape) {
+    body.spatial-skin {
+        padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(50px, calc(env(safe-area-inset-bottom) + 46px)) max(12px, env(safe-area-inset-left));
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    body.spatial-skin .radio-deck {
+        flex-direction: row;
+        width: min(96vw, 920px);
+        height: calc(100dvh - 64px);
+        max-height: none;
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    body.spatial-skin .deck-left {
+        flex: 1;
+        min-width: 0;
+        padding: 2px 6px;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    body.spatial-skin .status-bar {
+        margin-bottom: 4px;
+        gap: 10px;
+        font-size: 11px;
+    }
+
+    body.spatial-skin .now-playing {
+        gap: 8px;
+    }
+
+    body.spatial-skin .cover-wrap {
+        width: clamp(92px, 28dvh, 136px);
+        height: clamp(92px, 28dvh, 136px);
+    }
+
+    body.spatial-skin .cover-art {
+        box-shadow:
+            0 0 0 8px rgba(10, 12, 16, 0.92),
+            0 0 0 10px rgba(255, 255, 255, 0.08),
+            0 16px 36px rgba(0, 0, 0, 0.72),
+            0 0 40px -10px var(--amb-glow);
+    }
+
+    body.spatial-skin .spatial-tonearm {
+        width: 44px;
+        height: 74px;
+        right: -18px;
+        top: -6px;
+    }
+
+    body.spatial-skin .track-title {
+        font-size: 16px;
+        line-height: 1.25;
+    }
+
+    body.spatial-skin .track-artist {
+        font-size: 12px;
+    }
+
+    body.spatial-skin .controls {
+        padding: 6px 12px;
+        max-width: 300px;
+    }
+
+    body.spatial-skin .deck-right {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        max-height: 100%;
+        padding: 10px 12px 8px;
+    }
+
+    body.spatial-skin .spatial-tabs {
+        margin-bottom: 8px;
+    }
+
+    body.spatial-skin .footer-contact {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        padding: 5px 14px;
+    }
+}
