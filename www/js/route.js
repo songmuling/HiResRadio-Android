@@ -19,11 +19,11 @@ function getRouteBase() {
 
 function updateRouteMenuUI() {
     const cur = getRouteId();
-    document.querySelectorAll('.route-opt').forEach(btn => {
+    document.querySelectorAll('.route-opt[data-route]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.route === cur);
     });
-    const statusLink = document.getElementById('status-dock-link');
-    if (statusLink) statusLink.href = `${getRouteBase()}/status`;
+    const labelEl = document.getElementById('route-current-label');
+    if (labelEl && RADIO_ROUTES[cur]) labelEl.textContent = RADIO_ROUTES[cur].label;
 }
 
 function toggleRouteMenu(e) {
