@@ -1,0 +1,12 @@
+{
+  "appId": "com.vvipe.hiresradio",
+  "appName": "Hi-Res Radio",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0b0d11",
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hi-Res Radio</string>
+    <string name="title_activity_main">Hi-Res Radio</string>
+    <string name="package_name">com.vvipe.hiresradio</string>
+    <string name="custom_url_scheme">com.vvipe.hiresradio</string>
+</resources>

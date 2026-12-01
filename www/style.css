@@ -1,0 +1,2891 @@
+﻿        /* 本地自托管字体 — 零外网依赖，直接走同源及边缘节点缓存 */
+        @font-face {
+          font-family: 'JetBrains Mono';
+          font-style: normal;
+          font-weight: 500;
+          font-display: swap;
+          src: url(./fonts/jetbrains-mono-500.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'JetBrains Mono';
+          font-style: normal;
+          font-weight: 600;
+          font-display: swap;
+          src: url(./fonts/jetbrains-mono-600.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'JetBrains Mono';
+          font-style: normal;
+          font-weight: 700;
+          font-display: swap;
+          src: url(./fonts/jetbrains-mono-700.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'Plus Jakarta Sans';
+          font-style: normal;
+          font-weight: 400;
+          font-display: swap;
+          src: url(./fonts/plus-jakarta-sans-400.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'Plus Jakarta Sans';
+          font-style: normal;
+          font-weight: 500;
+          font-display: swap;
+          src: url(./fonts/plus-jakarta-sans-500.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'Plus Jakarta Sans';
+          font-style: normal;
+          font-weight: 600;
+          font-display: swap;
+          src: url(./fonts/plus-jakarta-sans-600.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+          font-family: 'Plus Jakarta Sans';
+          font-style: normal;
+          font-weight: 700;
+          font-display: swap;
+          src: url(./fonts/plus-jakarta-sans-700.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+
+        /* Obsidian Audio Deck — 现代深色演播室硬件风格 */
+        :root {
+            --bg-color: #0b0d11;
+            --deck-bg: #12161d;
+            --accent: #2ee6b8;
+            /* 校准薄荷翡翠绿（高质感信号灯色，低刺眼度） */
+            --danger: #ff476f;
+            /* 校准直播珊瑚红 */
+            --text-main: #e6ebf2;
+            --text-sub: #8ba1b5;
+            --border-hairline: rgba(255, 255, 255, 0.08);
+            --border-specular: rgba(255, 255, 255, 0.16);
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            --in-oklab: ;
+            /* 动态环境光 (T1):由当前频道封面主色驱动,JS 实时改写 */
+            --amb-a: rgba(46, 230, 184, 0.12);
+            --amb-b: rgba(56, 139, 253, 0.09);
+            --amb-glow: rgba(46, 230, 184, 0.10);
+        }
+
+        @supports (background: linear-gradient(in oklab, white, black)) {
+            :root {
+                --in-oklab: in oklab;
+            }
+        }
+
+        /* 页面级环境光:两团radial光晕随频道主色变化 + 微粒质感层避免暗部色带 */
+        #ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 65% 55% at 15% 5%, var(--amb-a), transparent 72%),
+                radial-gradient(ellipse 60% 55% at 88% 95%, var(--amb-b), transparent 72%);
+            transition: opacity 0.45s ease;
+        }
+
+        #ambient-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            opacity: 0.032;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            display: flex;
+            justify-content: safe center;
+            align-items: safe center;
+            height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* 核心硬件外壳 (Level 1 Smoked Glass + 顶部高光棱线) */
+        .radio-deck {
+            background: rgba(18, 22, 29, 0.94);
+            width: 92%;
+            max-width: 840px;
+            height: 368px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            border: 1px solid var(--border-hairline);
+            box-shadow:
+                0 24px 64px -12px rgba(0, 0, 0, 0.72),
+                0 8px 24px -6px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 var(--border-specular),
+                0 0 80px -10px var(--amb-glow);
+            transition: box-shadow 0.8s ease;
+            display: flex;
+        }
+
+        @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+            .radio-deck {
+                background: rgba(18, 22, 29, 0.68);
+                backdrop-filter: blur(28px) saturate(1.35);
+                -webkit-backdrop-filter: blur(28px) saturate(1.35);
+            }
+        }
+
+        /* 左侧：播放状态与控制区 */
+        .deck-left {
+            flex: 1;
+            min-width: 0;
+            padding: 28px 34px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* 顶部状态栏：ON AIR 指示灯 + 实时听众读数 */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--text-sub);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-bar > div:first-child {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(7, 8, 11, 0.55);
+            border: 1px solid var(--border-hairline);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #556070;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .is-playing .status-dot {
+            background-color: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+            animation: pulse 1.6s infinite;
+        }
+
+        .is-playing .status-text {
+            color: var(--danger);
+        }
+
+        /* 3 根微型律动线 (Micro Equalizer) */
+        .micro-eq {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
+            margin-left: 2px;
+        }
+
+        .micro-eq i {
+            display: block;
+            width: 2px;
+            height: 12px;
+            border-radius: 2px;
+            background: var(--accent);
+            transform-origin: bottom center;
+            transform: scaleY(0.25);
+            opacity: 0.4;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+
+        .is-playing .micro-eq i {
+            opacity: 1;
+            animation: microEqBounce 0.6s ease-in-out infinite alternate;
+        }
+
+        .is-playing .micro-eq i:nth-child(1) {
+            animation-duration: 0.52s;
+            animation-delay: -0.1s;
+        }
+
+        .is-playing .micro-eq i:nth-child(2) {
+            animation-duration: 0.41s;
+            animation-delay: -0.35s;
+        }
+
+        .is-playing .micro-eq i:nth-child(3) {
+            animation-duration: 0.64s;
+            animation-delay: -0.22s;
+        }
+
+        @keyframes microEqBounce {
+            0% { transform: scaleY(0.25); }
+            100% { transform: scaleY(1); }
+        }
+
+        #metrics-bar {
+            font-family: var(--font-mono);
+            font-size: 11px !important;
+            letter-spacing: 0.03em;
+            font-variant-numeric: tabular-nums;
+            align-items: center;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(255, 71, 111, 0.65);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 8px rgba(255, 71, 111, 0);
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(255, 71, 111, 0);
+            }
+        }
+
+        /* 封面与信息 */
+        .now-playing {
+            display: flex;
+            gap: 22px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .cover-wrap {
+            position: relative;
+            flex-shrink: 0;
+            width: 122px;
+            height: 122px;
+        }
+
+        .cover-art {
+            flex-shrink: 0;
+            width: 122px;
+            height: 122px;
+            border-radius: 50%;
+            background-size: cover;
+            background-position: center;
+            background-color: #161b24;
+            background-image: radial-gradient(circle at 35% 30%, rgba(46, 230, 184, 0.14), rgba(18, 22, 29, 0.9) 70%);
+            box-shadow:
+                0 0 0 5px #0c0e12,
+                0 0 0 6px rgba(255, 255, 255, 0.09),
+                0 16px 32px rgba(0, 0, 0, 0.62),
+                0 0 40px -6px var(--amb-glow);
+            transition: box-shadow 0.8s ease, opacity 0.25s ease;
+            animation: spin-vinyl 14s linear infinite;
+            animation-play-state: paused;
+        }
+
+        /* 机器播放时，唱片转动 */
+        .is-playing .cover-art {
+            animation-play-state: running;
+        }
+
+        /* T6: 歌曲进度环 —— 悬在唱片外沿,12 点方向起走表 */
+        .cover-progress {
+            position: absolute;
+            inset: -11px;
+            width: calc(100% + 22px);
+            height: calc(100% + 22px);
+            transform: rotate(-90deg);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            display: block;
+            z-index: 2;
+        }
+
+        .cover-progress.on {
+            opacity: 1;
+        }
+
+        .cp-track {
+            stroke: rgba(255, 255, 255, 0.07);
+            stroke-width: 1.5;
+        }
+
+        .cp-arc {
+            stroke: var(--accent);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-dasharray: 301.59;
+            stroke-dashoffset: 301.59;
+        }
+
+        /* T6: 下一首悬浮条(鼠标悬停封面时浮现) */
+        .cover-tip {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            transform: translateY(-6px);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            background: rgba(12, 14, 18, 0.9);
+            border: 1px solid rgba(46, 230, 184, 0.26);
+            border-radius: 10px;
+            padding: 9px 13px;
+            font-size: 12px;
+            color: var(--text-main);
+            white-space: normal;
+            word-break: break-word;
+            width: max-content;
+            max-width: min(320px, calc(100vw - 40px));
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 5;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            line-height: 1.4;
+        }
+
+        .cover-tip .tip-song {
+            word-break: break-word;
+        }
+
+        .cover-tip .tip-song b {
+            color: var(--accent);
+            font-weight: 700;
+            margin-right: 6px;
+        }
+
+        .cover-tip .tip-in {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        .cover-art:hover ~ .cover-tip.has-next {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .cover-tip {
+                display: none;
+            }
+        }
+
+        @keyframes spin-vinyl {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .info h2 {
+            margin: 0 0 6px 0;
+            font-size: clamp(1.2rem, 2.2vw, 1.45rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.35;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .info p {
+            margin: 0;
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 控件区域 (播放按钮、切歌按钮、音量滑块) */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .play-btn {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        background 0.22s ease,
+                        border-color 0.22s ease,
+                        box-shadow 0.22s ease;
+            box-shadow:
+                0 10px 24px rgba(0, 0, 0, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+            flex-shrink: 0;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.13);
+            border-color: rgba(46, 230, 184, 0.48);
+            box-shadow:
+                0 12px 28px rgba(0, 0, 0, 0.45),
+                0 0 20px rgba(46, 230, 184, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
+
+        .play-btn:active {
+            transform: scale(0.94);
+        }
+
+        .play-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+            display: block;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+        }
+
+        /* 播放按钮外圈极细加载弧 (缓冲态) */
+        .is-buffering .play-btn::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1.5px solid transparent;
+            border-top-color: var(--accent);
+            border-right-color: rgba(46, 230, 184, 0.35);
+            animation: spin-vinyl 0.85s linear infinite;
+            pointer-events: none;
+        }
+
+        .skip-btn {
+            width: 40px;
+            height: 40px;
+            margin-left: -4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-sub);
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                        background 0.2s ease,
+                        border-color 0.2s ease,
+                        color 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+
+        .skip-btn:hover {
+            transform: scale(1.07);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(46, 230, 184, 0.4);
+            color: var(--accent);
+        }
+
+        .skip-btn:active {
+            transform: scale(0.94);
+        }
+
+        .skip-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            display: block;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent) 50%, rgba(255, 255, 255, 0.12) 50%);
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--text-main);
+            border: 2px solid var(--bg-color);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.25);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--accent);
+            transform: scale(1.18);
+            box-shadow: 0 0 10px rgba(46, 230, 184, 0.45);
+        }
+
+        /* 右侧：频道列表矩阵 */
+        .deck-right {
+            width: 310px;
+            background: rgba(7, 8, 11, 0.42);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+        }
+
+        .deck-right-title {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+            padding-left: 10px;
+        }
+
+        #station-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .station-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+            border: 1px solid transparent;
+            min-width: 0;
+        }
+
+        .station-item:hover {
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .station-item.active {
+            background: rgba(46, 230, 184, 0.08);
+            border-color: rgba(46, 230, 184, 0.24);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .station-item.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 22%;
+            bottom: 22%;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(46, 230, 184, 0.5);
+        }
+
+        .station-item-cover {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            background-color: #161b24;
+            background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(18, 22, 29, 0.9) 100%);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+
+        .station-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .station-item-info h4 {
+            margin: 0 0 3px 0;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .station-item-info p {
+            margin: 0;
+            font-size: 12px;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* --- 列表里的 FLAC 专属微型徽章 --- */
+        .station-flac-badge {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 700;
+            color: #07120e;
+            background-color: var(--accent);
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 6px;
+            vertical-align: middle;
+            letter-spacing: 0.05em;
+            display: inline-block;
+            transform: translateY(-1px);
+        }
+
+        /* --- L6: NEW 徽章 --- */
+        .station-new-badge {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 700;
+            color: #ffffff;
+            background-color: var(--danger);
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 6px;
+            vertical-align: middle;
+            letter-spacing: 0.05em;
+            display: inline-block;
+            transform: translateY(-1px);
+            animation: new-badge-pulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes new-badge-pulse {
+            0%, 100% { box-shadow: 0 0 4px rgba(255, 71, 111, 0.4); }
+            50% { box-shadow: 0 0 10px rgba(255, 71, 111, 0.72); }
+        }
+
+        /* --- 自定义滚动条样式 --- */
+        .deck-right::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .deck-right::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        .deck-right::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .deck-right::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+        }
+
+        .deck-right::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        audio {
+            display: none;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+                justify-content: flex-start;
+                padding: 16px 0 20px;
+                height: auto;
+                min-height: 100dvh;
+                gap: 12px;
+                overflow-y: auto;
+            }
+
+            .radio-deck {
+                flex-direction: column;
+                height: auto;
+                max-height: calc(100dvh - 92px);
+                width: 92%;
+                border-radius: 20px;
+            }
+
+            .deck-left {
+                padding: 18px 16px 16px;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            }
+
+            .now-playing {
+                flex-direction: column;
+                text-align: center;
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+
+            .info {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .cover-art,
+            .cover-wrap {
+                width: 96px;
+                height: 96px;
+            }
+
+            .controls {
+                justify-content: center;
+            }
+
+            .deck-right {
+                width: 100%;
+                flex: 1;
+                min-height: 180px;
+                padding: 14px;
+                box-sizing: border-box;
+            }
+
+            .station-item {
+                min-height: 44px;
+            }
+
+            .footer-contact {
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                transform: none !important;
+                margin-top: 2px;
+                max-width: 94%;
+                padding: 5px 10px;
+            }
+
+            .footer-contact .footer-item {
+                padding: 6px 7px;
+            }
+
+            .footer-contact .footer-text {
+                max-width: 56px;
+                opacity: 0.85;
+                margin-left: 3px;
+                font-size: 10px;
+            }
+        }
+
+        /* --- 底部悬浮玻璃 Dock --- */
+        .footer-contact {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: calc(100vw - 24px);
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(18, 22, 29, 0.78);
+            border: 1px solid var(--border-hairline);
+            box-shadow:
+                0 12px 32px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            z-index: 10;
+        }
+
+        .footer-contact .footer-item {
+            color: var(--text-sub);
+            text-decoration: none;
+            transition: color 0.22s ease, background 0.22s ease, transform 0.22s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: transparent;
+            user-select: none;
+        }
+
+        .footer-contact .footer-item:hover {
+            color: var(--accent);
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .footer-contact .footer-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            line-height: 1;
+        }
+
+        .footer-contact .footer-icon svg {
+            display: block;
+        }
+
+        .footer-contact .footer-text {
+            max-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            margin-left: 0;
+            font-size: 11px;
+            font-weight: 500;
+            transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.2s ease,
+                        margin-left 0.2s ease;
+            pointer-events: none;
+        }
+
+        .footer-contact .footer-item:hover .footer-text {
+            max-width: 80px;
+            opacity: 1;
+            margin-left: 6px;
+        }
+
+        .footer-contact .separator {
+            color: rgba(255, 255, 255, 0.12);
+            margin: 0 2px;
+            font-size: 11px;
+            user-select: none;
+            display: inline-block;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-main);
+        }
+
+        .modal-badge {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            background: rgba(46, 230, 184, 0.1);
+            border: 1px solid rgba(46, 230, 184, 0.25);
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+
+        .artalk.at-dark {
+            --at-color-main: var(--accent) !important;
+            --at-color-bg: transparent !important;
+            --at-color-font: var(--text-main) !important;
+            --at-color-meta: var(--text-sub) !important;
+            --at-color-border: rgba(255, 255, 255, 0.09) !important;
+            --at-color-bg-grey: rgba(7, 8, 11, 0.65) !important;
+            font-family: var(--font-sans) !important;
+        }
+
+        .artalk .atk-main-editor {
+            background: rgba(7, 8, 11, 0.48) !important;
+            border: 1px solid rgba(255, 255, 255, 0.09) !important;
+            border-radius: 12px !important;
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+
+        .artalk .atk-main-editor:focus-within {
+            border-color: rgba(46, 230, 184, 0.45) !important;
+        }
+
+        .artalk .atk-list-comments-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .artalk .atk-comment-wrap {
+            background: rgba(255, 255, 255, 0.035) !important;
+            border: 1px solid rgba(255, 255, 255, 0.06) !important;
+            border-radius: 12px !important;
+            padding: 12px 14px !important;
+            margin-bottom: 0 !important;
+        }
+
+        .artalk .atk-avatar img {
+            border-radius: 10px !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .artalk .atk-date {
+            font-family: var(--font-mono) !important;
+            font-size: 11px !important;
+        }
+
+        .artalk .atk-send-btn,
+        .artalk .at-btn-submit {
+            background: var(--accent) !important;
+            color: #07120e !important;
+            font-weight: 700 !important;
+            border-radius: 8px !important;
+            box-shadow: 0 4px 12px rgba(46, 230, 184, 0.2);
+            transition: transform 0.15s ease, box-shadow 0.2s ease !important;
+        }
+
+        .artalk .atk-send-btn:hover,
+        .artalk .at-btn-submit:hover {
+            box-shadow: 0 6px 18px rgba(46, 230, 184, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .artalk input:-webkit-autofill,
+        .artalk input:-webkit-autofill:hover,
+        .artalk input:-webkit-autofill:focus,
+        .artalk input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px #0c0e12 inset !important;
+            -webkit-text-fill-color: var(--text-main) !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .artalk input:focus,
+        .artalk textarea:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 1px rgba(46, 230, 184, 0.3) !important;
+            outline: none !important;
+        }
+
+        .artalk input[name="link"] {
+            display: none !important;
+        }
+
+        .artalk .atk-header {
+            display: flex !important;
+            gap: 10px;
+        }
+
+        .artalk input[name="nick"],
+        .artalk input[name="email"] {
+            flex: 1 !important;
+        }
+
+        .comments-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 8, 11, 0.42);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .comments-modal-overlay.show {
+            display: flex;
+            animation: fadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .comments-modal-content {
+            background: rgba(18, 22, 29, 0.52);
+            backdrop-filter: blur(28px) saturate(1.4);
+            -webkit-backdrop-filter: blur(28px) saturate(1.4);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 26px 24px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+            #comments-modal.comments-modal-overlay {
+                align-items: flex-end;
+            }
+
+            .comments-modal-content {
+                width: 100%;
+                max-width: 100%;
+                max-height: 85dvh;
+                border-radius: 22px 22px 0 0;
+                padding: 22px 16px 24px;
+                border-bottom: none;
+            }
+        }
+
+        /* 弹窗关闭按钮 */
+        .close-modal-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-sub);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .close-modal-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 71, 111, 0.22);
+            border-color: rgba(255, 71, 111, 0.45);
+        }
+
+        .lyrics-modal-content .close-modal-btn {
+            z-index: 3;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .comments-modal-content::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .comments-modal-content::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        .comments-modal-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .comments-modal-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+        }
+
+        .comments-modal-content::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        .comments-modal-content {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+        }
+
+        .artalk .atk-copyright {
+            display: none !important;
+        }
+
+        .meta-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .meta-badges .quality-badge {
+            margin-top: 0;
+        }
+
+        .timecode-pill {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.04em;
+            color: var(--text-sub);
+            background: rgba(7, 8, 11, 0.45);
+            border: 1px solid var(--border-hairline);
+            padding: 3px 9px;
+            border-radius: 6px;
+            line-height: 1.2;
+        }
+        .quality-badge {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            letter-spacing: 0.08em;
+            transition: all 0.25s ease;
+            user-select: none;
+            border: 1px solid var(--border-hairline);
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .quality-badge.quality-mp3 {
+            color: var(--text-sub);
+            border-color: rgba(255, 255, 255, 0.14);
+            background: rgba(7, 8, 11, 0.5);
+        }
+
+        .quality-badge.quality-mp3:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+            color: var(--text-main);
+        }
+
+        .quality-badge.quality-flac {
+            color: #07120e;
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 14px rgba(46, 230, 184, 0.28);
+        }
+
+        /* ==========================================
+           🌟 全局 Toast 通知系统样式
+           ========================================== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(18, 22, 29, 0.88);
+            border: 1px solid var(--border-hairline);
+            border-left: 3px solid var(--accent);
+            color: var(--text-main);
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            font-size: 13px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            pointer-events: auto;
+            animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .toast.fade-out {
+            animation: slideOutRight 0.25s ease-in forwards;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+        }
+
+        /* --- 缓冲状态动画 --- */
+        .is-buffering .cover-art {
+            animation-play-state: paused !important;
+            opacity: 0.55;
+            box-shadow: 0 0 0 5px #0c0e12, 0 0 0 7px rgba(255, 71, 111, 0.45), 0 0 26px rgba(255, 71, 111, 0.55);
+        }
+
+        .is-hidden .cover-art {
+            animation-play-state: paused !important;
+        }
+
+        .is-buffering .status-text {
+            color: var(--accent) !important;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        @media (max-width: 768px) {
+            .holo-spectrum {
+                display: none;
+            }
+        }
+
+        /* --- 沉浸式全息频谱背景 --- */
+        .holo-spectrum {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 58%;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.26;
+            display: block;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        /* ==========================================
+           🎵 同步歌词 (L1)
+           ========================================== */
+        .ambient-lyric {
+            margin-top: 9px;
+            min-height: 18px;
+            font-size: 12.5px;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: color 0.25s ease, opacity 0.35s ease;
+        }
+
+        .ambient-lyric.lyric-dim {
+            opacity: 0.4;
+        }
+
+        .ambient-lyric.has-lyrics {
+            cursor: pointer;
+        }
+
+        .ambient-lyric.has-lyrics:hover {
+            color: var(--accent);
+        }
+
+        .lyrics-modal-content {
+            background: rgba(12, 14, 18, 0.45);
+            width: 92%;
+            max-width: 640px;
+            height: 82vh;
+            padding: 28px 24px 14px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .lyrics-bg {
+            position: absolute;
+            inset: -40px;
+            z-index: 0;
+            background-size: cover;
+            background-position: center;
+            filter: blur(48px) saturate(1.25) brightness(0.55);
+            transform: scale(1.15);
+            transition: opacity 0.45s ease;
+        }
+
+        .lyrics-shade {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(180deg var(--in-oklab), rgba(11, 13, 17, 0.48) 0%, rgba(11, 13, 17, 0.76) 100%);
+        }
+
+        .lyrics-header,
+        .lyrics-modal-content h3,
+        #lyrics-song-artist,
+        .lyrics-stage {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lyrics-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 14px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .lyrics-mini-cover {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            background-size: cover;
+            background-position: center;
+            background-color: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+        }
+
+        .lyrics-header-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .lyrics-header .modal-badge {
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+
+        .lyrics-stage {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+        }
+
+        .lyrics-modal-content h3 {
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 40px 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #lyrics-song-artist {
+            color: var(--text-sub);
+            font-size: 13px;
+            margin: 0 40px 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #lyrics-body {
+            flex: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            text-align: center;
+            padding: 24px 12px 64px;
+            scrollbar-width: none;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+        }
+
+        #lyrics-body::-webkit-scrollbar {
+            display: none;
+        }
+
+        .lyric-line {
+            font-size: 15.5px;
+            color: #e6ebf2;
+            opacity: 0.34;
+            padding: 8px 12px;
+            transform: scale(0.98);
+            filter: blur(0.45px);
+            transform-origin: center center;
+            transition:
+                color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.35s ease,
+                filter 0.35s ease,
+                text-shadow 0.35s ease;
+        }
+
+        .lyric-line.near {
+            opacity: 0.68;
+            filter: none;
+            transform: scale(1);
+        }
+
+        .lyric-line.active {
+            color: var(--accent);
+            font-weight: 700;
+            opacity: 1;
+            filter: none;
+            transform: scale(1.06);
+            text-shadow: 0 0 16px rgba(46, 230, 184, 0.32), 0 2px 8px rgba(0, 0, 0, 0.65);
+        }
+
+        .lyric-empty {
+            color: var(--text-sub);
+            padding: 40px 10px;
+            font-size: 14px;
+            line-height: 2;
+        }
+
+        .lyric-empty small {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .lyric-plain {
+            white-space: pre-wrap;
+            color: var(--text-sub);
+            font-size: 14px;
+            line-height: 2.1;
+            text-align: center;
+        }
+
+        .lyric-plain-note {
+            margin-top: 20px;
+            font-size: 11px;
+            opacity: 0.5;
+            letter-spacing: 1px;
+        }
+
+        .lyrics-calib-rail {
+            position: absolute;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: row;
+            gap: 6px;
+            padding: 4px 6px;
+            border-radius: 999px;
+            background: rgba(12, 14, 18, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            z-index: 3;
+            opacity: 0.68;
+            transition: opacity 0.25s ease, border-color 0.25s ease;
+        }
+
+        .lyrics-calib-rail:hover,
+        .lyrics-calib-rail:focus-within {
+            opacity: 1;
+            border-color: rgba(46, 230, 184, 0.32);
+        }
+
+        .calib-btn {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .calib-btn:hover {
+            border-color: rgba(46, 230, 184, 0.45);
+            background: rgba(46, 230, 184, 0.12);
+            transform: scale(1.06);
+        }
+
+        .calib-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: block;
+        }
+
+        .lyrics-offset-pill {
+            position: absolute;
+            bottom: 54px;
+            left: 50%;
+            transform: translate(-50%, 8px);
+            background: rgba(12, 14, 18, 0.85);
+            border: 1px solid rgba(46, 230, 184, 0.3);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 3;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .lyrics-offset-pill.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        @media (max-width: 768px) {
+            .lyrics-modal-content {
+                width: 94%;
+                height: 88vh;
+                padding: 22px 14px 10px;
+            }
+
+            .lyric-line {
+                font-size: 14px;
+                padding: 8px 6px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cover-art,
+            .status-dot,
+            .station-new-badge,
+            .is-buffering .status-text {
+                animation: none !important;
+            }
+        }
+
+/* ==========================================
+   🎨 T10: VS Code 伪装皮肤(神似版,仅桌面)
+   body.vscode-skin 下整包覆写;纯叠加层,随时可切回
+   ========================================== */
+
+/* 骨架:固定全屏布局,原播放器隐藏 */
+body.vscode-skin {
+    display: block;
+    overflow: hidden;
+    background: #1f1f1f;
+}
+
+body.vscode-skin .radio-deck,
+body.vscode-skin .footer-contact,
+body.vscode-skin #ambient-bg {
+    display: none !important;
+}
+
+.vs-shell {
+    display: none;
+}
+
+body.vscode-skin .vs-shell {
+    display: grid;
+    grid-template-rows: 35px minmax(0, 1fr) 22px; /* minmax(0,..): 禁止内容撑爆行高,状态栏永不被推出 */
+    grid-template-columns: 48px 230px 1fr;
+    grid-template-areas:
+        "titlebar titlebar titlebar"
+        "activity sidebar editor"
+        "statusbar statusbar statusbar";
+    position: fixed;
+    inset: 0;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    color: #cccccc;
+    z-index: 9998;
+}
+
+/* --- 标题栏 (Dark Modern) --- */
+.vs-titlebar {
+    grid-area: titlebar;
+    background: #181818;
+    border-bottom: 1px solid #2b2b2b;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 10px;
+    font-size: 12px;
+    color: #cccccc;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.vs-titlebar .vs-logo-svg {
+    flex-shrink: 0;
+    display: block;
+}
+
+.vs-titlebar .vs-menu {
+    display: flex;
+    gap: 12px;
+    margin-left: 4px;
+    color: #b4b4b4;
+    font-size: 12px;
+}
+
+.vs-titlebar .vs-menu span {
+    padding: 2px 5px;
+    border-radius: 4px;
+    cursor: default;
+}
+
+.vs-titlebar .vs-menu span:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.vs-titlebar .vs-winsearch {
+    flex: 1;
+    max-width: 460px;
+    margin: 0 auto;
+    background: #242424;
+    border: 1px solid #383838;
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 12px;
+    color: #9d9d9d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: default;
+}
+
+.vs-titlebar .vs-winsearch:hover {
+    background: #2a2a2a;
+    border-color: #4a4a4a;
+}
+
+.vs-titlebar .vs-windots {
+    margin-left: auto;
+    display: flex;
+    gap: 18px;
+    color: #cccccc;
+    font-size: 12px;
+}
+
+/* T10: ✕ 悬停变红 —— Windows 关闭按钮的标志性反馈 */
+.vs-titlebar .vs-windots .vs-close {
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.vs-titlebar .vs-windots .vs-close:hover {
+    background: #e81123;
+    color: #fff;
+}
+
+/* --- 活动栏 (Dark Modern) --- */
+.vs-activity {
+    grid-area: activity;
+    background: #181818;
+    border-right: 1px solid #2b2b2b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 6px;
+    gap: 4px;
+}
+
+.vs-activity .vs-ico {
+    width: 48px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #7a7a7a;
+    position: relative;
+    cursor: default;
+    transition: color 0.15s ease;
+}
+
+.vs-activity .vs-ico:hover {
+    color: #d4d4d4;
+}
+
+.vs-activity .vs-ico.active {
+    color: #ffffff;
+}
+
+.vs-activity .vs-ico.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: #0078d4;
+}
+
+/* --- 侧边栏:文件树 (Dark Modern) --- */
+.vs-sidebar {
+    grid-area: sidebar;
+    background: #181818;
+    border-right: 1px solid #2b2b2b;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 0;
+    font-size: 13px;
+}
+
+.vs-sidebar .vs-side-title {
+    padding: 4px 16px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #bbbbbb;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.vs-sidebar .vs-folder {
+    padding: 3px 8px;
+    color: #cccccc;
+    font-weight: 500;
+}
+
+.vs-sidebar .vs-file {
+    padding: 3px 8px 3px 24px;
+    color: #c5c5c5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vs-sidebar .vs-file:hover {
+    background: #2a2d2e;
+}
+
+.vs-sidebar .vs-file.active {
+    background: #04395e;
+}
+
+.vs-sidebar .vs-file .vs-ext {
+    font-size: 10px;
+    color: #858585;
+}
+
+.vs-sidebar .vs-file.playing .vs-ext {
+    color: #0078d4;
+}
+
+/* --- 编辑器区:tab + "代码"歌词 (Dark Modern) --- */
+.vs-editor {
+    grid-area: editor;
+    background: #1f1f1f;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0; /* T10: flex 收缩链,歌词内容不再撑爆布局 */
+}
+
+.vs-tabs {
+    display: flex;
+    background: #181818;
+    border-bottom: 1px solid #2b2b2b;
+    height: 35px;
+    flex-shrink: 0;
+}
+
+.vs-tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 14px;
+    background: #1f1f1f;
+    border-right: 1px solid #2b2b2b;
+    border-top: 2px solid #0078d4;
+    font-size: 12.5px;
+    color: #ffffff;
+    max-width: 240px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* T11+: tab 文件名截断为 "xxx..." —— 长歌名不再撑宽 tab,完整名悬停可见 */
+.vs-tab #vs-tab-filename {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.vs-tab .vs-tabclose {
+    flex-shrink: 0;
+}
+
+.vs-tab .vs-tabclose {
+    color: #8a8a8a;
+    font-size: 13px;
+    margin-left: 4px;
+}
+
+.vs-tab .vs-tabclose:hover {
+    color: #fff;
+    background: #3c3c3c;
+    border-radius: 3px;
+}
+
+.vs-code {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    min-height: 0; /* T10: 收缩链关键一环 */
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 14px;
+    line-height: 1.65;
+    padding: 10px 0;
+}
+
+.vs-lineno {
+    color: #858585;
+    text-align: right;
+    padding: 0 14px 0 16px;
+    -webkit-user-select: none;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.vs-codelyric {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 24px;
+}
+
+.vs-codelyric::-webkit-scrollbar {
+    width: 14px;
+}
+
+.vs-codelyric::-webkit-scrollbar-thumb {
+    background: #424242;
+    border-radius: 0;
+}
+
+.vs-codelyric .vs-ln {
+    white-space: pre-wrap;
+}
+
+/* 歌词行:代码高亮风 — 注释灰/普通串色/当前行高亮块 */
+.vs-codelyric .vs-ln.normal { color: #ce9178; }         /* 字符串橙 */
+.vs-codelyric .vs-ln.meta   { color: #6a9955; }         /* 注释绿 */
+.vs-codelyric .vs-ln.plain  { color: #9cdcfe; }         /* 变量蓝 */
+.vs-codelyric .vs-ln.active {
+    color: #ffd700;
+    background: rgba(255, 215, 0, 0.08);
+    display: block;
+    margin: 0 -24px 0 -40px;
+    padding: 0 24px 0 40px;
+    border-left: 2px solid #ffd700;
+}
+
+/* --- 状态栏:播放控制融入 --- */
+.vs-statusbar {
+    grid-area: statusbar;
+    background: #007acc;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 4px;
+    font-size: 12px;
+    z-index: 9999;
+    /* T11: 恒定单行 —— 音量条展开也不换行,歌名自动收缩 */
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
+.vs-statusbar .vs-sbitem {
+    flex-shrink: 0;
+}
+
+.vs-statusbar .vs-songinfo {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.vs-statusbar .vs-sbitem {
+    padding: 0 8px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 0;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.vs-statusbar button.vs-sbitem {
+    border: none;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+}
+
+.vs-statusbar button.vs-sbitem:hover {
+    background: rgba(255, 255, 255, 0.15);
+    outline: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.vs-statusbar .vs-sbgrow {
+    flex: 1;
+}
+
+.vs-statusbar .vs-songinfo {
+    color: #fff;
+    font-weight: 500;
+    /* 长歌名截断,状态栏恒定单行 */
+    max-width: 40vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    line-height: 22px;
+}
+
+.vs-statusbar .vs-prog {
+    color: #fff;
+    opacity: 0.95;
+    font-family: Consolas, monospace;
+}
+
+/* 桌面限定:窄屏不提供伪装 */
+@media (max-width: 768px) {
+    body.vscode-skin .vs-shell {
+        display: none;
+    }
+
+    body.vscode-skin {
+        display: flex;
+        overflow: hidden;
+    }
+
+    body.vscode-skin .radio-deck,
+    body.vscode-skin .footer-contact,
+    body.vscode-skin #ambient-bg {
+        display: revert !important;
+    }
+}
+
+/* ==========================================
+   T10+: VS Code 皮肤二批细节(图标/面包屑/小地图/滚动条/行号联动)
+   ========================================== */
+
+/* --- 文件类型图标 --- */
+.vs-file .vs-fico {
+    font-family: Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.vs-fico.fico-ts {
+    color: #3178c6;
+    background: rgba(49, 120, 198, 0.15);
+}
+
+.vs-fico.fico-md {
+    color: #519aba;
+    background: rgba(81, 154, 186, 0.15);
+}
+
+.vs-fico.fico-json {
+    color: #cbcb41;
+    background: rgba(203, 203, 65, 0.15);
+    font-size: 10px;
+}
+
+.vs-file .vs-fname {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* T11+: 正在播放的频道文件 —— 文件名染青(git-changed 式状态色),
+   持久显示,不随 tab 切换消失 */
+.vs-file.playing .vs-fname {
+    color: #4ec9b0;
+}
+
+.vs-file.playing .vs-fico {
+    box-shadow: 0 0 5px rgba(78, 201, 176, 0.5);
+}
+
+/* hover 行操作图标(平时隐藏) */
+.vs-file {
+    position: relative;
+}
+
+.vs-file .vs-file-act {
+    display: none;
+    position: absolute;
+    right: 6px;
+    gap: 6px;
+    background: #2a2d2e;
+    padding: 0 4px;
+}
+
+.vs-file:hover .vs-file-act {
+    display: flex;
+}
+
+.vs-file .vs-file-act span {
+    color: #cccccc;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.vs-file .vs-file-act span:hover {
+    color: #fff;
+}
+
+/* 树层级:根文件 / src·lyrics 子目录与内容缩进 */
+.vs-tree-indent {
+    padding-left: 14px;
+}
+
+.vs-folder.sub {
+    padding-left: 24px;
+}
+
+/* --- 面包屑 --- */
+.vs-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 18px;
+    font-size: 12px;
+    color: #a0a0a0;
+    background: #1e1e1e;
+    flex-shrink: 0;
+}
+
+.vs-breadcrumb .vs-sep {
+    color: #6e6e6e;
+}
+
+/* --- 行号列:当前行高亮 --- */
+.vs-lineno {
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.vs-lineno .vs-no {
+    color: #858585;
+    text-align: right;
+}
+
+.vs-lineno .vs-no.active {
+    color: #c6c6c6;
+}
+
+/* --- 当前歌词行:整行贯穿高亮(VS Code 当前行样式) --- */
+.vs-codelyric .vs-ln.active {
+    color: #ffd700;
+    background: rgba(255, 215, 0, 0.07);
+    display: block;
+    margin: 0 -24px 0 -40px;
+    padding: 0 24px 0 38px;
+    border-left: 2px solid #ffd700;
+    box-shadow: 0 0 22px 6px rgba(255, 215, 0, 0.05);
+}
+
+/* --- 小地图 --- */
+.vs-minimap {
+    width: 56px;
+    flex-shrink: 0;
+    background: #1e1e1e;
+    border-left: 1px solid #2b2b2b;
+    position: relative;
+    overflow: hidden;
+    padding: 4px 6px;
+}
+
+.vs-minimap .vs-mml {
+    background: #4a4a4a;
+    margin-bottom: 1px;
+    border-radius: 1px;
+    min-width: 6px;
+}
+
+.vs-minimap .vs-mml.act {
+    background: rgba(255, 215, 0, 0.55);
+}
+
+.vs-minimap .vs-mmv {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+
+/* --- 编辑器滚动条:VS Code 宽条半透明风 --- */
+.vs-codelyric::-webkit-scrollbar {
+    width: 14px;
+}
+
+.vs-codelyric::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.vs-codelyric::-webkit-scrollbar-thumb {
+    background: rgba(121, 121, 121, 0.4);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 8px;
+}
+
+.vs-codelyric::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 148, 148, 0.7);
+    background-clip: content-box;
+}
+
+.vs-codelyric::-webkit-scrollbar-button {
+    display: none;
+}
+
+/* --- 侧栏滚动条同款 --- */
+.vs-sidebar::-webkit-scrollbar {
+    width: 14px;
+}
+
+.vs-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.vs-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(121, 121, 121, 0.4);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 8px;
+}
+
+.vs-sidebar::-webkit-scrollbar-button {
+    display: none;
+}
+
+/* --- 状态栏远程指示(可点击断开=退出伪装) --- */
+.vs-statusbar .vs-sbitem.vs-ssh {
+    cursor: pointer;
+}
+
+.vs-statusbar .vs-sbitem.vs-ssh:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* --- T11: player.ts 代码区滚动条(与歌词区同款) --- */
+.vs-codesrc::-webkit-scrollbar {
+    width: 14px;
+}
+
+.vs-codesrc::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.vs-codesrc::-webkit-scrollbar-thumb {
+    background: rgba(121, 121, 121, 0.4);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 8px;
+}
+
+.vs-codesrc::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 148, 148, 0.7);
+    background-clip: content-box;
+}
+
+.vs-codesrc::-webkit-scrollbar-button {
+    display: none;
+}
+
+/* --- T11: 状态栏音量滑块(hover 展开) --- */
+.vs-sbitem.vs-volwrap {
+    position: relative;
+    gap: 0;
+}
+
+#vs-volslider {
+    width: 0;
+    opacity: 0;
+    transition: width 0.25s ease, opacity 0.25s ease, margin 0.25s ease;
+    margin-left: 0;
+    cursor: pointer;
+    height: 4px;
+    /* T11: 自绘轨道(填充渐变由 JS 同步) + 圆形滑块,和主界面音量条同一视觉语言 */
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 2px;
+    outline: none;
+}
+
+#vs-volslider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+}
+
+.vs-sbitem.vs-volwrap:hover #vs-volslider {
+    width: 70px;
+    opacity: 1;
+    margin-left: 6px;
+}
+
+/* --- T11: 窄屏隐藏换肤入口(连同前面的分隔符) ---
+   !important 是必须的:分隔符带内联 display:inline-block,
+   内联样式压过一切选择器,普通的 display:none 赢不了它 */
+@media (max-width: 768px) {
+    #vscode-toggle,
+    #sep-skin {
+        display: none !important;
+    }
+}
+
+/* --- T10+: 双 tab(当前/非当前) + 伪装源码页 --- */
+.vs-tab.inactive {
+    background: #252526;
+    color: #969696;
+}
+
+.vs-tab.inactive:hover {
+    color: #cccccc;
+}
+
+.vs-tab#vs-tab-lyric, .vs-tab#vs-tab-code {
+    cursor: pointer;
+}
+
+/* 伪装源码页容器(与歌词区同布局) */
+.vs-codesrc {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 24px;
+}
+
+/* 语法高亮色板(Dark+) */
+.vs-codesrc .vs-k { color: #569cd6; }   /* 关键字蓝 */
+.vs-codesrc .vs-s { color: #ce9178; }   /* 字符串橙 */
+.vs-codesrc .vs-c { color: #6a9955; }   /* 注释绿 */
+.vs-codesrc .vs-f { color: #dcdcaa; }   /* 函数黄 */
+.vs-codesrc .vs-n { color: #b5cea8; }   /* 数字浅绿 */
+.vs-codesrc .vs-p { color: #d4d4d4; }   /* 标点/正文 */
+
+.vs-codesrc .vs-ln {
+    white-space: pre; /* 保留 token 缩进,不被 HTML 空白折叠吃掉 */
+}
+
+
+/* ==========================================
+   💿 Spatial Vinyl 沉浸黑胶皮肤
+   ========================================== */
+.spatial-halo,
+#spatial-bg-cover,
+.spatial-tonearm,
+.spatial-tabs,
+.spatial-lyrics-slot,
+.linear-progress {
+    display: none;
+}
+
+.spatial-halo {
+    display: none !important;
+}
+
+.footer-item.is-active {
+    color: var(--accent) !important;
+    background: rgba(46, 230, 184, 0.12) !important;
+}
+
+body.spatial-skin #spatial-bg-cover {
+    display: block;
+    position: fixed;
+    inset: -90px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(48px) saturate(1.35) brightness(0.44);
+    transform: scale(1.22) translateZ(0);
+    transition: opacity 0.45s ease;
+    will-change: transform, opacity;
+    animation: spatialAmbientDrift 48s linear infinite;
+    animation-play-state: paused;
+    pointer-events: none;
+    z-index: -2;
+}
+
+body.spatial-skin:has(.radio-deck.is-playing) #spatial-bg-cover {
+    animation-play-state: running;
+}
+
+@keyframes spatialAmbientDrift {
+    0% {
+        transform: translate3d(0%, -3%, 0) scale(1.22);
+    }
+    25% {
+        transform: translate3d(3.5%, 0%, 0) scale(1.24);
+    }
+    50% {
+        transform: translate3d(0%, 3%, 0) scale(1.22);
+    }
+    75% {
+        transform: translate3d(-3.5%, 0%, 0) scale(1.24);
+    }
+    100% {
+        transform: translate3d(0%, -3%, 0) scale(1.22);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.spatial-skin #spatial-bg-cover {
+        animation: none !important;
+    }
+}
+
+body.spatial-skin {
+    padding-bottom: 68px;
+    box-sizing: border-box;
+}
+
+body.spatial-skin .footer-contact {
+    bottom: 16px;
+}
+
+body.spatial-skin .radio-deck {
+    max-width: 1060px;
+    width: 92%;
+    height: min(530px, calc(100dvh - 126px));
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    overflow: visible;
+    gap: 36px;
+}
+
+body.spatial-skin .deck-left {
+    flex: 1.15;
+    padding: 8px 12px;
+    border-right: none;
+    align-items: center;
+    text-align: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+body.spatial-skin .holo-spectrum {
+    display: none;
+}
+
+body.spatial-skin .status-bar {
+    justify-content: center !important;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+body.spatial-skin .now-playing {
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 0;
+    width: 100%;
+}
+
+body.spatial-skin .cover-wrap {
+    width: clamp(176px, 21vw, 224px);
+    height: clamp(176px, 21vw, 224px);
+    margin: 0 auto;
+}
+
+body.spatial-skin .cover-art {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+    box-shadow:
+        0 0 0 12px rgba(10, 12, 16, 0.92),
+        0 0 0 14px rgba(255, 255, 255, 0.08),
+        0 28px 60px rgba(0, 0, 0, 0.72),
+        0 0 60px -10px var(--amb-glow);
+}
+
+/* 黑胶唱片同心纹理（去掉中心黑洞，避免遮挡封面人脸） */
+body.spatial-skin .cover-art::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+        circle at center,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 4px
+    );
+    pointer-events: none;
+}
+
+body.spatial-skin .cover-progress,
+body.spatial-skin #ambient-lyric,
+body.spatial-skin #timecode-pill {
+    display: none !important;
+}
+
+body.spatial-skin .linear-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 340px;
+    margin: 14px auto 0;
+    opacity: 0.25;
+    transition: opacity 0.35s ease;
+}
+
+body.spatial-skin .linear-progress.on {
+    opacity: 1;
+}
+
+body.spatial-skin .lp-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    color: var(--text-sub);
+    min-width: 36px;
+}
+
+body.spatial-skin .lp-track {
+    flex: 1;
+    height: 2.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+body.spatial-skin .lp-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.25s linear;
+}
+
+/* 机械金属唱臂 */
+body.spatial-skin .spatial-tonearm {
+    display: block;
+    position: absolute;
+    top: -10px;
+    right: -42px;
+    width: 96px;
+    height: 160px;
+    transform-origin: 70px 22px;
+    transform: rotate(-22deg);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 4;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
+}
+
+body.spatial-skin .radio-deck.is-playing .spatial-tonearm {
+    transform: rotate(4deg);
+}
+
+body.spatial-skin .info {
+    width: 100%;
+    max-width: 440px;
+}
+
+body.spatial-skin .info h2 {
+    font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+}
+
+body.spatial-skin .controls {
+    width: 100%;
+    max-width: 360px;
+    padding: 10px 18px;
+    border-top: none;
+    border-radius: 999px;
+    background: rgba(18, 22, 29, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+body.spatial-skin .deck-right {
+    width: 380px;
+    background: rgba(18, 22, 29, 0.52);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 22px;
+    padding: 20px 16px 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.spatial-skin #station-list-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    padding-bottom: 24px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+}
+
+body.spatial-skin #station-list-container::-webkit-scrollbar {
+    width: 5px;
+}
+
+body.spatial-skin #station-list-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+}
+
+/* 底部 Dock 统一换肤弹出菜单 */
+.skin-picker-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.skin-menu {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 112px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(18, 22, 29, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 20;
+}
+
+.skin-menu.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+
+.skin-opt {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.skin-opt:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+}
+
+.skin-opt.active {
+    background: rgba(46, 230, 184, 0.14);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* 底部 Dock 线路切换弹出菜单 */
+.route-picker-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.route-menu {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 158px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(18, 22, 29, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 20;
+}
+
+.route-menu.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+
+.route-opt {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.route-opt:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+}
+
+.route-opt.active {
+    background: rgba(46, 230, 184, 0.14);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.route-ms {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.route-opt.active .route-ms {
+    color: var(--accent);
+}
+
+body.spatial-skin {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-width: 768px) {
+    .skin-opt-vscode {
+        display: none;
+    }
+}
+
+body.spatial-skin .deck-right-title {
+    display: none;
+}
+
+body.spatial-skin .spatial-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(7, 8, 11, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+body.spatial-skin .spatial-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+body.spatial-skin .spatial-tab.active {
+    background: rgba(46, 230, 184, 0.16);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(46, 230, 184, 0.3);
+}
+
+body.spatial-skin .spatial-lyrics-slot {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.spatial-skin .spatial-lyrics-slot #lyrics-body {
+    padding: 20px 12px 76px;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 88%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 88%);
+}
+
+body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail {
+    bottom: 6px;
+    opacity: 0.35;
+}
+
+body.spatial-skin .spatial-lyrics-slot:hover .lyrics-calib-rail,
+body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+    body.spatial-skin {
+        padding: 12px 0 18px;
+    }
+
+    body.spatial-skin .radio-deck {
+        height: auto;
+        max-height: none;
+        gap: 14px;
+    }
+
+    body.spatial-skin .deck-left {
+        padding: 4px 8px;
+        gap: 10px;
+    }
+
+    body.spatial-skin .status-bar {
+        margin-bottom: 12px;
+        gap: 10px;
+    }
+
+    body.spatial-skin .cover-wrap {
+        width: 148px;
+        height: 148px;
+    }
+
+    body.spatial-skin .spatial-tonearm {
+        width: 64px;
+        height: 108px;
+        right: -26px;
+        top: -10px;
+    }
+
+    body.spatial-skin .controls {
+        padding: 8px 14px;
+        max-width: 320px;
+    }
+
+    body.spatial-skin .deck-right {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 14px 12px 10px;
+        min-height: 240px;
+        max-height: 44dvh;
+    }
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Hi-Res 音乐电台：全天候无广告高音质在线音乐电台，涵盖华语经典、海外流行与游戏原声频道，支持动态歌单漫游、实时同步歌词与一键桌面伪装皮肤。">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="./style.css?v=1796121000">
+    <title>Hi-Res | 音乐电台</title>
+    <!-- // Hi-Res 赛博青音频律动柱（方案 1） -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2312161f'/><rect x='13' y='36' width='10' height='28' rx='5' fill='%2300ffcc' opacity='0.6'/><rect x='29' y='23' width='10' height='54' rx='5' fill='%2300ffcc' opacity='0.85'/><rect x='45' y='15' width='10' height='70' rx='5' fill='%2300ffcc'/><rect x='61' y='27' width='10' height='46' rx='5' fill='%2300ffcc' opacity='0.85'/><rect x='77' y='39' width='10' height='22' rx='5' fill='%2300ffcc' opacity='0.6'/></svg>">
+    <!-- // FLAC 信仰徽章（最直白） -->
+    <!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f1115'/><text x='50' y='60' font-family='Impact, sans-serif' font-size='32' font-weight='bold' fill='%2300ffcc' text-anchor='middle' letter-spacing='2'>FLAC</text><path d='M20 75 L80 75' stroke='%23ff3366' stroke-width='4' stroke-linecap='round'/></svg>"> -->
+    <!-- 心电图/声波矩阵（科技感拉满） -->
+    <!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%230f1115'/><path d='M15 50 L32 50 L42 20 L58 80 L68 50 L85 50' fill='none' stroke='%2300ffcc' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>"> -->
+</head>
+
+<body class="spatial-skin">
+
+    <div id="spatial-bg-cover" aria-hidden="true"></div>
+    <div id="ambient-bg"></div>
+    <audio id="core-audio" crossorigin="anonymous"></audio>
+    <div id="toast-container" class="toast-container"></div>
+    <div class="radio-deck" id="deck">
+        <div class="deck-left" style="position: relative; z-index: 1;">
+            <canvas id="spectrum-canvas" class="holo-spectrum"></canvas>
+            <div>
+                <div class="status-bar" style="justify-content: space-between; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div class="status-dot"></div>
+                        <span class="status-text" id="status-text">READY</span>
+                        <span class="micro-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                    </div>
+                    <div id="metrics-bar" style="display: flex; gap: 15px; font-size: 12px; color: var(--text-sub);">
+                        <div>🎧 当前频道: <span id="metric-current"
+                                style="color: var(--accent); font-weight: bold;">--</span></div>
+                        <div>🎧 所有频道: <span id="metric-total" style="color: var(--accent); font-weight: bold;">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="now-playing">
+                    <div class="cover-wrap">
+                        <div class="spatial-halo" id="spatial-halo" aria-hidden="true"></div>
+                        <div class="cover-art" id="current-cover" style="background-image: url('');"></div>
+                        <svg id="cover-progress" class="cover-progress" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle class="cp-track" cx="50" cy="50" r="48" fill="none" />
+                            <circle class="cp-arc" cx="50" cy="50" r="48" fill="none" />
+                        </svg>
+                        <div class="spatial-tonearm" aria-hidden="true">
+                            <svg viewBox="0 0 120 200" fill="none">
+                                <defs>
+                                    <linearGradient id="armMetal" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#e2e8f0" />
+                                        <stop offset="50%" stop-color="#94a3b8" />
+                                        <stop offset="100%" stop-color="#475569" />
+                                    </linearGradient>
+                                </defs>
+                                <circle cx="88" cy="28" r="18" fill="#181c24" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+                                <circle cx="88" cy="28" r="8" fill="url(#armMetal)" />
+                                <path d="M88 28 L66 118 L48 152" stroke="url(#armMetal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                                <rect x="37" y="146" width="16" height="24" rx="3" transform="rotate(28 45 158)" fill="#222732" stroke="rgba(46,230,184,0.6)" stroke-width="1.5" />
+                            </svg>
+                        </div>
+                        <div id="cover-tip" class="cover-tip"></div>
+                    </div>
+                    <div class="info">
+                        <h2 id="current-title">请选择频道</h2>
+                        <p id="current-artist">等待接入信号...</p>
+                        <div class="meta-badges">
+                            <div id="quality-badge" class="quality-badge quality-mp3" onclick="toggleQuality()">
+                                MP3
+                            </div>
+                            <span id="timecode-pill" class="timecode-pill" style="display:none;">00:00 / 00:00</span>
+                        </div>
+                        <div id="ambient-lyric" class="ambient-lyric" onclick="toggleLyricsModal(event)"></div>
+                        <div id="linear-progress" class="linear-progress" aria-hidden="true">
+                            <span id="lp-cur" class="lp-time">00:00</span>
+                            <div class="lp-track"><div id="lp-fill" class="lp-fill"></div></div>
+                            <span id="lp-dur" class="lp-time">00:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="controls">
+                <button class="play-btn" id="play-pause-btn" onclick="togglePlay()" aria-label="播放 / 暂停">
+                    <svg id="icon-play" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg id="icon-pause" viewBox="0 0 24 24" style="display:none;">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                </button>
+                <button class="skip-btn" id="skip-btn" onclick="skipRandomTrack()" aria-label="下一首" style="display:none;">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                    </svg>
+                </button>
+
+                <div class="volume-control">
+                    <svg id="volume-icon" width="16" height="16" fill="#8892b0" viewBox="0 0 24 24"
+                        onclick="toggleMute()" style="cursor: pointer; transition: all 0.2s;">
+                        <path
+                            d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+                    </svg>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5"
+                        oninput="changeVolume(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <div class="deck-right">
+            <div class="spatial-tabs" id="spatial-tabs">
+                <button type="button" class="spatial-tab active" id="spatial-tab-channels" onclick="switchSpatialTab('channels')">CHANNELS / 频道</button>
+                <button type="button" class="spatial-tab" id="spatial-tab-lyrics" onclick="switchSpatialTab('lyrics')">LYRICS / 歌词</button>
+            </div>
+            <div class="deck-right-title">CHANNELS / 频道列表</div>
+            <div id="station-list-container">
+            </div>
+            <div id="spatial-lyrics-slot" class="spatial-lyrics-slot" style="display:none;"></div>
+        </div>
+    </div>
+    <div class="footer-contact">
+        <span class="footer-item" onclick="toggleCommentsModal(event)">
+            <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span class="footer-text">留言板</span>
+        </span>
+
+        <span class="separator">|</span>
+
+        <span class="footer-item" id="lyrics-dock-btn" onclick="toggleLyricsModal(event)">
+            <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span class="footer-text">歌词</span>
+        </span>
+
+        <span class="separator">|</span>
+
+        <a class="footer-item" href="https://game.vvipe.com" target="_blank" rel="noopener noreferrer">
+            <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="11" r="1" fill="currentColor"/><circle cx="18" cy="13" r="1" fill="currentColor"/></svg></span>
+            <span class="footer-text">游戏厅</span>
+        </a>
+
+        <span class="separator">|</span>
+
+        <span class="route-picker-wrap" id="route-picker-wrap">
+            <span class="footer-item" id="route-toggle" onclick="toggleRouteMenu(event)">
+                <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+                <span class="footer-text" id="route-current-label">阿里 ESA</span>
+            </span>
+            <div class="route-menu" id="route-menu" onclick="event.stopPropagation()">
+                <button type="button" class="route-opt" data-route="esa" onclick="setRouteMode('esa')">
+                    <span>阿里 ESA</span>
+                    <span class="route-ms" id="route-ms-esa">测速中</span>
+                </button>
+                <button type="button" class="route-opt" data-route="direct" onclick="setRouteMode('direct')">
+                    <span>韩国直连</span>
+                    <span class="route-ms" id="route-ms-direct">测速中</span>
+                </button>
+                <button type="button" class="route-opt" data-route="cf" onclick="setRouteMode('cf')">
+                    <span>CF CDN</span>
+                    <span class="route-ms" id="route-ms-cf">测速中</span>
+                </button>
+            </div>
+        </span>
+
+        <span class="separator">|</span>
+
+        <a class="footer-item" id="status-dock-link" href="https://am.vvipe.com/status" target="_blank" rel="noopener noreferrer">
+            <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg></span>
+            <span class="footer-text">统计看板</span>
+        </a>
+    </div>
+
+    <div id="comments-modal" class="comments-modal-overlay" onclick="closeModalOnBgClick(event)">
+        <div class="comments-modal-content" onclick="event.stopPropagation()">
+            <button class="close-modal-btn" onclick="toggleCommentsModal(event)" aria-label="关闭留言板">✕</button>
+            <div class="modal-header">
+                <h3>电台留言板</h3>
+                <span class="modal-badge">LIVE COMMENTS</span>
+            </div>
+            <div id="Comments"></div>
+        </div>
+    </div>
+
+    <!-- 同步歌词弹窗 (L1) -->
+    <div id="lyrics-modal" class="comments-modal-overlay" onclick="closeLyricsOnBgClick(event)">
+        <div class="lyrics-modal-content" onclick="event.stopPropagation()">
+            <div class="lyrics-bg" id="lyrics-bg"></div>
+            <div class="lyrics-shade"></div>
+            <button class="close-modal-btn" onclick="toggleLyricsModal(event)" aria-label="关闭歌词">✕</button>
+            <div class="lyrics-header">
+                <div class="lyrics-mini-cover" id="lyrics-mini-cover"></div>
+                <div class="lyrics-header-meta">
+                    <span class="modal-badge">SYNCED LYRICS</span>
+                    <h3 id="lyrics-song-title">歌词</h3>
+                    <p id="lyrics-song-artist"></p>
+                </div>
+            </div>
+            <div class="lyrics-stage">
+                <div id="lyrics-body"></div>
+                <div class="lyrics-calib-rail">
+                    <button class="calib-btn" title="歌词太快了 → 延后 0.5s" onclick="nudgeLyricsLag(0.5)">
+                        <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6" /></svg>
+                    </button>
+                    <button class="calib-btn" title="恢复默认偏移" onclick="resetLyricsLag()">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M1 4v6h6" />
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                        </svg>
+                    </button>
+                    <button class="calib-btn" title="歌词太慢了 → 提前 0.5s" onclick="nudgeLyricsLag(-0.5)">
+                        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                    </button>
+                </div>
+                <div id="lyrics-offset-pill" class="lyrics-offset-pill"></div>
+            </div>
+        </div>
+    </div>
+    <script defer src="js/route.js?v=1"></script>
+    <script defer src="js/stations.js?v=1795742607"></script>
+    <script defer src="js/player.js?v=1796116000"></script>
+    <script defer src="js/mediasession.js?v=1795681912"></script>
+    <script defer src="js/lyrics.js?v=1796097500"></script>
+    <script defer src="js/theme.js?v=1789203723"></script>
+    <script defer src="js/main.js?v=1796085000"></script>
+    <script defer src="js/skin.js?v=1796120500"></script>
+</body>
+</html>
