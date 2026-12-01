@@ -1,9 +1,12 @@
-name: Build Android APK
+name: Build Release APK
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -30,21 +33,44 @@ jobs:
           npm ci
           npx cap sync android
 
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
+
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          ANDROID_KEYSTORE_PATH: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Rename APK artifact
+      - name: Rename Release APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk HiResRadio-debug.apk
+          VERSION_TAG="v1.0.${{ github.run_number }}"
+          APK_NAME="HiResRadio-${VERSION_TAG}-release.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          echo "APK_NAME=${APK_NAME}" >> $GITHUB_ENV
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HiResRadio-APK
-          path: HiResRadio-debug.apk
+          name: HiResRadio-Release-APK
+          path: ${{ env.APK_NAME }}
           retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ env.VERSION_TAG }}" "${{ env.APK_NAME }}" \
+            --title "Hi-Res Radio ${{ env.VERSION_TAG }}" \
+            --notes "Hi-Res 音乐电台 Android Release (${{ env.VERSION_TAG }})"

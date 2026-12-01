@@ -1,4 +1,4 @@
-﻿        /* 本地自托管字体 — 零外网依赖，直接走同源及边缘节点缓存 */
+        /* 本地自托管字体 — 零外网依赖，直接走同源及边缘节点缓存 */
         @font-face {
           font-family: 'JetBrains Mono';
           font-style: normal;
@@ -2773,6 +2773,96 @@ body.spatial-skin #station-list-container::-webkit-scrollbar-thumb {
 body.spatial-skin {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
+}
+
+.route-menu-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 3px 4px;
+}
+
+.update-modal-content {
+    position: relative;
+    width: min(90vw, 400px);
+    padding: 24px 22px 20px;
+    border-radius: 20px;
+    background: rgba(18, 22, 29, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    color: var(--text-main);
+}
+
+.update-release-notes {
+    margin: 14px 0 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-sub);
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}
+
+.update-progress-wrap {
+    margin-bottom: 16px;
+}
+
+.update-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.update-progress-bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.15s ease;
+}
+
+.update-progress-text {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.update-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.update-btn-secondary,
+.update-btn-primary {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.update-btn-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-sub);
+}
+
+.update-btn-primary {
+    background: var(--accent);
+    color: #091311;
+}
+
+.update-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

@@ -163,6 +163,11 @@
                     <span>CF CDN</span>
                     <span class="route-ms" id="route-ms-cf">测速中</span>
                 </button>
+                <div class="route-menu-divider"></div>
+                <button type="button" class="route-opt" id="app-update-btn" onclick="checkAppUpdate(true)">
+                    <span>检查更新</span>
+                    <span class="route-ms" id="app-version-label">v1.0.0</span>
+                </button>
             </div>
         </span>
 
@@ -172,6 +177,27 @@
             <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg></span>
             <span class="footer-text">统计看板</span>
         </a>
+    </div>
+
+    <div id="update-modal" class="comments-modal-overlay" onclick="closeUpdateModal(event)">
+        <div class="update-modal-content" onclick="event.stopPropagation()">
+            <button class="close-modal-btn" onclick="closeUpdateModal()" aria-label="关闭更新弹窗">✕</button>
+            <div class="modal-header">
+                <h3>发现新版本</h3>
+                <span class="modal-badge" id="update-new-version">v1.0.0</span>
+            </div>
+            <div id="update-release-notes" class="update-release-notes"></div>
+            <div id="update-progress-wrap" class="update-progress-wrap" style="display:none;">
+                <div class="update-progress-track">
+                    <div id="update-progress-bar" class="update-progress-bar"></div>
+                </div>
+                <div id="update-progress-text" class="update-progress-text">正在下载更新包... 0%</div>
+            </div>
+            <div class="update-actions">
+                <button type="button" class="update-btn-secondary" onclick="closeUpdateModal()">稍后再说</button>
+                <button type="button" class="update-btn-primary" id="update-install-btn" onclick="startAppUpdate()">立即下载安装</button>
+            </div>
+        </div>
     </div>
 
     <div id="comments-modal" class="comments-modal-overlay" onclick="closeModalOnBgClick(event)">

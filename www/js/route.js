@@ -127,4 +127,160 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    initAppVersionAndUpdater();
 });
+
+// ==========================================
+// App 版本检测与一键下载安装 (GitHub Releases)
+// ==========================================
+const UPDATE_API_URL = 'https://api.github.com/repos/songmuling/HiResRadio-Android/releases/latest';
+let currentAppVersion = '1.0.0';
+let pendingUpdateInfo = null;
+
+function compareSemver(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+    }
+    return 0;
+}
+
+async function initAppVersionAndUpdater() {
+    const updater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AppUpdater;
+    if (updater && typeof updater.getVersion === 'function') {
+        try {
+            const info = await updater.getVersion();
+            if (info && info.versionName) currentAppVersion = info.versionName;
+        } catch (e) {}
+    }
+    const verEl = document.getElementById('app-version-label');
+    if (verEl) verEl.textContent = `v${currentAppVersion}`;
+
+    setTimeout(() => checkAppUpdate(false), 4500);
+}
+
+async function checkAppUpdate(manual = false) {
+    const menu = document.getElementById('route-menu');
+    if (manual && menu) menu.classList.remove('open');
+    if (manual && typeof showToast === 'function') showToast('🔍 正在检查更新...');
+
+    try {
+        const res = await fetch(UPDATE_API_URL, {
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(8000)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const release = await res.json();
+        const latestVer = String(release.tag_name || '').replace(/^v/i, '');
+        const apkAsset = Array.isArray(release.assets)
+            ? release.assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk'))
+            : null;
+
+        if (!latestVer || !apkAsset || compareSemver(latestVer, currentAppVersion) <= 0) {
+            if (manual && typeof showToast === 'function') {
+                showToast(`✅ 当前已是最新版本 v${currentAppVersion}`);
+            }
+            return;
+        }
+
+        pendingUpdateInfo = {
+            version: latestVer,
+            notes: release.body || `优化播放稳定性与体验（v${latestVer}）`,
+            apkUrl: apkAsset.browser_download_url
+        };
+        openUpdateModal(pendingUpdateInfo);
+    } catch (err) {
+        if (manual && typeof showToast === 'function') {
+            showToast('⚠️ 检查更新失败，请稍后重试');
+        }
+    }
+}
+
+function openUpdateModal(info) {
+    const modal = document.getElementById('update-modal');
+    if (!modal) return;
+    const verBadge = document.getElementById('update-new-version');
+    const notesEl = document.getElementById('update-release-notes');
+    const progWrap = document.getElementById('update-progress-wrap');
+    const installBtn = document.getElementById('update-install-btn');
+    if (verBadge) verBadge.textContent = `v${info.version}`;
+    if (notesEl) notesEl.textContent = info.notes;
+    if (progWrap) progWrap.style.display = 'none';
+    if (installBtn) {
+        installBtn.disabled = false;
+        installBtn.textContent = '立即下载安装';
+    }
+    modal.classList.add('show');
+}
+
+function closeUpdateModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    const modal = document.getElementById('update-modal');
+    if (modal) modal.classList.remove('show');
+}
+
+async function startAppUpdate() {
+    if (!pendingUpdateInfo || !pendingUpdateInfo.apkUrl) return;
+    const updater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AppUpdater;
+    if (!updater || typeof updater.downloadAndInstall !== 'function') {
+        window.open(pendingUpdateInfo.apkUrl, '_blank', 'noopener');
+        return;
+    }
+
+    const installBtn = document.getElementById('update-install-btn');
+    const progWrap = document.getElementById('update-progress-wrap');
+    const progBar = document.getElementById('update-progress-bar');
+    const progText = document.getElementById('update-progress-text');
+
+    if (installBtn) {
+        installBtn.disabled = true;
+        installBtn.textContent = '准备下载...';
+    }
+    if (progWrap) progWrap.style.display = 'block';
+    if (progBar) progBar.style.width = '0%';
+    if (progText) progText.textContent = '正在连接服务器...';
+
+    let progressListener = null;
+    if (typeof updater.addListener === 'function') {
+        progressListener = await updater.addListener('downloadProgress', ev => {
+            const pct = ev && typeof ev.progress === 'number' ? ev.progress : 0;
+            if (progBar) progBar.style.width = `${pct}%`;
+            if (progText) progText.textContent = `正在下载更新包... ${pct}%`;
+            if (installBtn) installBtn.textContent = `下载中 ${pct}%`;
+        });
+    }
+
+    try {
+        const result = await updater.downloadAndInstall({ url: pendingUpdateInfo.apkUrl });
+        if (result && result.status === 'permission_required') {
+            if (typeof showToast === 'function') {
+                showToast('请开启「允许安装未知应用」权限后再次点击更新');
+            }
+            if (installBtn) {
+                installBtn.disabled = false;
+                installBtn.textContent = '已开启权限，继续更新';
+            }
+            return;
+        }
+        if (progBar) progBar.style.width = '100%';
+        if (progText) progText.textContent = '下载完成，正在调起安装器...';
+        if (installBtn) installBtn.textContent = '安装中...';
+    } catch (err) {
+        if (typeof showToast === 'function') showToast('❌ 更新包下载失败，请检查网络');
+        if (installBtn) {
+            installBtn.disabled = false;
+            installBtn.textContent = '重试下载';
+        }
+    } finally {
+        if (progressListener && typeof progressListener.remove === 'function') {
+            progressListener.remove().catch(() => {});
+        }
+    }
+}
