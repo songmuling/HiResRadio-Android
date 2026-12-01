@@ -322,13 +322,31 @@ const stationCollator = new Intl.Collator('zh-Hans-CN');
 function isNewStation(s) {
     return !!(s.newUntil && Date.now() < new Date(`${s.newUntil}T23:59:59+08:00`).getTime());
 }
-stationList.sort((a, b) => {
-    const na = isNewStation(a) ? 0 : 1, nb = isNewStation(b) ? 0 : 1;
-    if (na !== nb) return na - nb; // 新频道永远在前
-    // 英文名一组(字母序)在前,中文名一组(拼音序)在后;
-    // zh collation 原生会把拉丁字母排到汉字之后,这里显式纠正
-    const la = /^[a-zA-Z]/.test(a.name) ? 0 : 1;
-    const lb = /^[a-zA-Z]/.test(b.name) ? 0 : 1;
-    if (la !== lb) return la - lb;
-    return stationCollator.compare(a.name, b.name);
-});
+function sortStationList(list) {
+    const base = `${getRouteBase()}/file/headicon/`;
+    list.forEach(s => {
+        if (s.coverUrl && s.coverUrl.includes('/file/headicon/')) {
+            s.coverUrl = `${base}${s.coverUrl.split('/file/headicon/').pop()}`;
+        }
+    });
+    list.sort((a, b) => {
+        const na = isNewStation(a) ? 0 : 1, nb = isNewStation(b) ? 0 : 1;
+        if (na !== nb) return na - nb; // 新频道永远在前
+        // 英文名一组(字母序)在前,中文名一组(拼音序)在后;
+        // zh collation 原生会把拉丁字母排到汉字之后,这里显式纠正
+        const la = /^[a-zA-Z]/.test(a.name) ? 0 : 1;
+        const lb = /^[a-zA-Z]/.test(b.name) ? 0 : 1;
+        if (la !== lb) return la - lb;
+        return stationCollator.compare(a.name, b.name);
+    });
+}
+try {
+    const cachedRaw = localStorage.getItem('radioCachedStations');
+    if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (Array.isArray(cached) && cached.length > 0 && cached[0] && cached[0].id) {
+            stationList.splice(0, stationList.length, ...cached);
+        }
+    }
+} catch (e) {}
+sortStationList(stationList);

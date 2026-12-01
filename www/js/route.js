@@ -129,7 +129,56 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     initAppVersionAndUpdater();
+    setTimeout(syncRemoteStations, 1200);
 });
+
+// ==========================================
+// 频道列表云端热更新 (免重新打包 APK)
+// ==========================================
+async function syncRemoteStations() {
+    if (typeof stationList === 'undefined' || !Array.isArray(stationList)) return;
+    const base = getRouteBase();
+    try {
+        const res = await fetch(`${base}/js/stations.js?t=${Date.now()}`, {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(6000)
+        });
+        if (!res.ok) return;
+        const text = await res.text();
+        const match = text.match(/const\s+stationList\s*=\s*(\[[\s\S]*?\n\]);/);
+        if (!match) return;
+
+        const remoteList = new Function('IMAGE_BASE_URL', `return ${match[1]};`)(`${base}/file/headicon/`);
+        if (!Array.isArray(remoteList) || remoteList.length === 0 || !remoteList[0].id) return;
+
+        if (typeof sortStationList === 'function') sortStationList(remoteList);
+
+        const norm = list => JSON.stringify(list.map(s => ({
+            id: s.id,
+            name: s.name,
+            artist: s.artist,
+            isRandomFM: !!s.isRandomFM,
+            playlistId: s.playlistId || '',
+            streamPath: s.streamPath || null,
+            newUntil: s.newUntil || '',
+            cover: s.coverUrl ? s.coverUrl.split('/file/headicon/').pop() : ''
+        })));
+
+        if (norm(remoteList) === norm(stationList)) return;
+
+        localStorage.setItem('radioCachedStations', JSON.stringify(remoteList));
+        stationList.splice(0, stationList.length, ...remoteList);
+        if (typeof sortStationList === 'function') sortStationList(stationList);
+
+        if (typeof renderStationList === 'function') renderStationList();
+        if (typeof currentStationId !== 'undefined' && currentStationId) {
+            const activeItem = document.getElementById(`item-${currentStationId}`);
+            if (activeItem) activeItem.classList.add('active');
+        }
+        if (typeof fetchRadioMetrics === 'function') fetchRadioMetrics();
+        if (typeof showToast === 'function') showToast('📡 频道列表已自动同步至最新');
+    } catch (e) {}
+}
 
 // ==========================================
 // App 版本检测与一键下载安装 (GitHub Releases)
