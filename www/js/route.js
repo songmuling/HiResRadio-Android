@@ -239,7 +239,7 @@ async function checkAppUpdate(manual = false) {
         pendingUpdateInfo = {
             version: latestVer,
             notes: release.body || `优化播放稳定性与体验（v${latestVer}）`,
-            apkUrl: `${base}/app/HiResRadio-latest.apk`
+            apkUrl: `${base}/app/HiResRadio-latest.apk?v=${encodeURIComponent(latestVer)}`
         };
         openUpdateModal(pendingUpdateInfo);
     } catch (err) {
