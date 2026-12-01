@@ -57,6 +57,7 @@ jobs:
           VERSION_TAG="v1.0.${{ github.run_number }}"
           APK_NAME="HiResRadio-${VERSION_TAG}-release.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          cp android/app/build/outputs/apk/release/app-release.apk "HiResRadio-latest.apk"
           echo "APK_NAME=${APK_NAME}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
 
@@ -71,6 +72,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ env.VERSION_TAG }}" "${{ env.APK_NAME }}" \
+          gh release create "${{ env.VERSION_TAG }}" "${{ env.APK_NAME }}" "HiResRadio-latest.apk" \
             --title "Hi-Res Radio ${{ env.VERSION_TAG }}" \
             --notes "Hi-Res 音乐电台 Android Release (${{ env.VERSION_TAG }})"

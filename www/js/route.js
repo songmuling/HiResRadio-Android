@@ -181,9 +181,8 @@ async function syncRemoteStations() {
 }
 
 // ==========================================
-// App 版本检测与一键下载安装 (GitHub Releases)
+// App 版本检测与一键下载安装 (自有域名反代加速)
 // ==========================================
-const UPDATE_API_URL = 'https://api.github.com/repos/songmuling/HiResRadio-Android/releases/latest';
 let currentAppVersion = '1.0.0';
 let pendingUpdateInfo = null;
 
@@ -220,19 +219,17 @@ async function checkAppUpdate(manual = false) {
     if (manual && typeof showToast === 'function') showToast('🔍 正在检查更新...');
 
     try {
-        const res = await fetch(UPDATE_API_URL, {
-            headers: { Accept: 'application/vnd.github+json' },
+        const base = getRouteBase();
+        const res = await fetch(`${base}/app/latest.json?t=${Date.now()}`, {
+            headers: { Accept: 'application/json' },
             cache: 'no-store',
             signal: AbortSignal.timeout(8000)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const release = await res.json();
         const latestVer = String(release.tag_name || '').replace(/^v/i, '');
-        const apkAsset = Array.isArray(release.assets)
-            ? release.assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk'))
-            : null;
 
-        if (!latestVer || !apkAsset || compareSemver(latestVer, currentAppVersion) <= 0) {
+        if (!latestVer || compareSemver(latestVer, currentAppVersion) <= 0) {
             if (manual && typeof showToast === 'function') {
                 showToast(`✅ 当前已是最新版本 v${currentAppVersion}`);
             }
@@ -242,7 +239,7 @@ async function checkAppUpdate(manual = false) {
         pendingUpdateInfo = {
             version: latestVer,
             notes: release.body || `优化播放稳定性与体验（v${latestVer}）`,
-            apkUrl: apkAsset.browser_download_url
+            apkUrl: `${base}/app/HiResRadio-latest.apk`
         };
         openUpdateModal(pendingUpdateInfo);
     } catch (err) {
