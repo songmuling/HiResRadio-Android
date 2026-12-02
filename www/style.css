@@ -114,6 +114,8 @@
             height: 100vh;
             height: 100dvh;
             min-height: 100dvh;
+            padding: max(var(--safe-top, 0px), env(safe-area-inset-top)) env(safe-area-inset-right) max(var(--safe-bottom, 0px), env(safe-area-inset-bottom)) env(safe-area-inset-left);
+            box-sizing: border-box;
             margin: 0;
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
@@ -2788,8 +2790,8 @@ body.spatial-skin #station-list-container::-webkit-scrollbar-thumb {
 }
 
 body.spatial-skin {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-top: max(var(--safe-top, 0px), env(safe-area-inset-top));
+    padding-bottom: max(var(--safe-bottom, 0px), env(safe-area-inset-bottom));
 }
 
 .route-menu-divider {
@@ -3000,7 +3002,7 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
 /* 手机横屏紧凑双栏桌面台机模式 */
 @media (max-height: 540px) and (orientation: landscape) {
     body.spatial-skin {
-        padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(50px, calc(env(safe-area-inset-bottom) + 46px)) max(12px, env(safe-area-inset-left));
+        padding: max(6px, var(--safe-top, 0px), env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(50px, calc(max(var(--safe-bottom, 0px), env(safe-area-inset-bottom)) + 46px)) max(12px, env(safe-area-inset-left));
         justify-content: center;
         overflow: hidden;
     }
