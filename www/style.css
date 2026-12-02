@@ -3097,11 +3097,11 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
     width: min(92vw, 420px);
     padding: 22px 20px 18px;
     border-radius: 20px;
-    background: rgba(16, 20, 27, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    background: rgba(16, 20, 27, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(28px) saturate(1.4);
+    -webkit-backdrop-filter: blur(28px) saturate(1.4);
     color: var(--text-main);
 }
 
@@ -3248,4 +3248,10 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
+}
+
+.eq-width-row {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
 }

@@ -184,34 +184,39 @@
                 <button type="button" class="eq-preset-btn" data-preset="vinyl" onclick="selectEqPreset('vinyl')">黑胶暖声</button>
                 <button type="button" class="eq-preset-btn" data-preset="harman" onclick="selectEqPreset('harman')">哈曼调音</button>
                 <button type="button" class="eq-preset-btn" data-preset="vocal" onclick="selectEqPreset('vocal')">清澈人声</button>
-                <button type="button" class="eq-preset-btn" data-preset="bass" onclick="selectEqPreset('bass')">低音增强</button>
+                <button type="button" class="eq-preset-btn" data-preset="bass" onclick="selectEqPreset('bass')">沉浸低音</button>
                 <button type="button" class="eq-preset-btn" data-preset="custom" onclick="selectEqPreset('custom')">自定义</button>
             </div>
             <div class="eq-bands" id="eq-bands">
                 <div class="eq-band-row">
-                    <span class="eq-band-freq">60Hz</span>
+                    <span class="eq-band-freq">100Hz</span>
                     <input type="range" class="eq-band-slider" data-band="0" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(0, this.value)">
                     <span class="eq-band-val" id="eq-val-0">0 dB</span>
                 </div>
                 <div class="eq-band-row">
-                    <span class="eq-band-freq">230Hz</span>
+                    <span class="eq-band-freq">320Hz</span>
                     <input type="range" class="eq-band-slider" data-band="1" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(1, this.value)">
                     <span class="eq-band-val" id="eq-val-1">0 dB</span>
                 </div>
                 <div class="eq-band-row">
-                    <span class="eq-band-freq">910Hz</span>
+                    <span class="eq-band-freq">1kHz</span>
                     <input type="range" class="eq-band-slider" data-band="2" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(2, this.value)">
                     <span class="eq-band-val" id="eq-val-2">0 dB</span>
                 </div>
                 <div class="eq-band-row">
-                    <span class="eq-band-freq">3.6kHz</span>
+                    <span class="eq-band-freq">3.5kHz</span>
                     <input type="range" class="eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(3, this.value)">
                     <span class="eq-band-val" id="eq-val-3">0 dB</span>
                 </div>
                 <div class="eq-band-row">
-                    <span class="eq-band-freq">14kHz</span>
+                    <span class="eq-band-freq">9kHz</span>
                     <input type="range" class="eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(4, this.value)">
                     <span class="eq-band-val" id="eq-val-4">0 dB</span>
+                </div>
+                <div class="eq-band-row eq-width-row">
+                    <span class="eq-band-freq">声场</span>
+                    <input type="range" class="eq-band-slider" id="eq-width-slider" min="0" max="60" step="5" value="0" oninput="onEqWidthInput(this.value)">
+                    <span class="eq-band-val" id="eq-val-width">0%</span>
                 </div>
             </div>
             <div class="eq-footer">

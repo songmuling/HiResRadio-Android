@@ -631,18 +631,20 @@
         // ==========================================
         let audioCtx, analyser, dataArray, canvasCtx, canvasEl;
         let warmupGainNode = null;  // U4: 无声预缓冲的静音闸门 (GainNode)
+        let preampNode = null;
         let eqBandNodes = [];
+        let widthLL = null, widthLR = null, widthRL = null, widthRR = null;
         let dspCompNode = null;
         let isAudioCtxInitialized = false;
 
-        const EQ_BAND_FREQS = [60, 230, 910, 3600, 14000];
+        const EQ_BAND_FREQS = [100, 320, 1000, 3500, 9000];
         const EQ_PRESETS = {
-            vinyl: [3.5, 1.5, -1.0, 1.5, 2.5],
-            harman: [3.0, -1.0, 0.0, 2.0, 1.5],
-            vocal: [-2.0, 0.5, 3.0, 2.5, 1.0],
-            bass: [5.5, 2.5, -0.5, 0.5, 1.0]
+            vinyl:  { gains: [5.5, -2.5, 0.5, 2.5, 4.0], width: 20 },
+            harman: { gains: [4.5, -2.0, 0.0, 3.5, 3.0], width: 15 },
+            vocal:  { gains: [-3.0, -2.0, 4.5, 5.0, 2.5], width: 10 },
+            bass:   { gains: [8.0, -1.5, 0.0, 2.0, 3.0], width: 30 }
         };
-        const EQ_STORAGE_KEY = 'radioEqState';
+        const EQ_STORAGE_KEY = 'radioEqStateV2';
         let eqState = (() => {
             try {
                 const raw = localStorage.getItem(EQ_STORAGE_KEY);
@@ -652,12 +654,13 @@
                         return {
                             enabled: !!parsed.enabled,
                             preset: parsed.preset || 'harman',
-                            gains: parsed.gains.map(v => Math.max(-12, Math.min(12, Number(v) || 0)))
+                            gains: parsed.gains.map(v => Math.max(-12, Math.min(12, Number(v) || 0))),
+                            width: Math.max(0, Math.min(60, Number(parsed.width) || 0))
                         };
                     }
                 }
             } catch (e) {}
-            return { enabled: false, preset: 'harman', gains: [...EQ_PRESETS.harman] };
+            return { enabled: false, preset: 'harman', gains: [...EQ_PRESETS.harman.gains], width: EQ_PRESETS.harman.width };
         })();
 
         function saveEqState() {
@@ -693,15 +696,41 @@
                 }
                 if (valEl) valEl.textContent = `${g > 0 ? '+' : ''}${g} dB`;
             });
+
+            const wSlider = document.getElementById('eq-width-slider');
+            const wVal = document.getElementById('eq-val-width');
+            if (wSlider) {
+                wSlider.value = eqState.width;
+                const wpct = (eqState.width / 60) * 100;
+                wSlider.style.background = `linear-gradient(to right, var(--accent) ${wpct}%, rgba(255, 255, 255, 0.12) ${wpct}%)`;
+            }
+            if (wVal) wVal.textContent = `${eqState.width}%`;
         }
 
         function applyEqSettings() {
             if (!isAudioCtxInitialized || !audioCtx || eqBandNodes.length !== 5) return;
             const now = audioCtx.currentTime;
-            eqBandNodes.forEach((node, idx) => {
-                const targetGain = eqState.enabled ? (eqState.gains[idx] || 0) : 0;
-                node.gain.setTargetAtTime(targetGain, now, 0.03);
-            });
+            if (eqState.enabled) {
+                const maxPos = Math.max(0, ...eqState.gains);
+                const preampDb = -Math.min(5.5, maxPos * 0.55);
+                if (preampNode) preampNode.gain.setTargetAtTime(Math.pow(10, preampDb / 20), now, 0.03);
+                eqBandNodes.forEach((node, idx) => {
+                    node.gain.setTargetAtTime(eqState.gains[idx] || 0, now, 0.03);
+                });
+                const w = (eqState.width || 0) / 100;
+                const norm = 1 / (1 + 0.5 * w);
+                if (widthLL) widthLL.gain.setTargetAtTime((1 + w) * norm, now, 0.03);
+                if (widthRR) widthRR.gain.setTargetAtTime((1 + w) * norm, now, 0.03);
+                if (widthLR) widthLR.gain.setTargetAtTime(-w * norm, now, 0.03);
+                if (widthRL) widthRL.gain.setTargetAtTime(-w * norm, now, 0.03);
+            } else {
+                if (preampNode) preampNode.gain.setTargetAtTime(1, now, 0.03);
+                eqBandNodes.forEach(node => node.gain.setTargetAtTime(0, now, 0.03));
+                if (widthLL) widthLL.gain.setTargetAtTime(1, now, 0.03);
+                if (widthRR) widthRR.gain.setTargetAtTime(1, now, 0.03);
+                if (widthLR) widthLR.gain.setTargetAtTime(0, now, 0.03);
+                if (widthRL) widthRL.gain.setTargetAtTime(0, now, 0.03);
+            }
         }
 
         function toggleEqModal(e) {
@@ -734,7 +763,8 @@
         function selectEqPreset(preset) {
             if (EQ_PRESETS[preset]) {
                 eqState.preset = preset;
-                eqState.gains = [...EQ_PRESETS[preset]];
+                eqState.gains = [...EQ_PRESETS[preset].gains];
+                eqState.width = EQ_PRESETS[preset].width;
             } else {
                 eqState.preset = 'custom';
             }
@@ -762,9 +792,23 @@
             }
         }
 
+        function onEqWidthInput(val) {
+            eqState.width = Math.max(0, Math.min(60, parseInt(val, 10) || 0));
+            eqState.preset = 'custom';
+            if (!eqState.enabled) eqState.enabled = true;
+            saveEqState();
+            updateEqUI();
+            if (!isAudioCtxInitialized && audio && !audio.paused) {
+                initWebAudio();
+            } else {
+                applyEqSettings();
+            }
+        }
+
         function resetEqFlat() {
             eqState.preset = 'custom';
             eqState.gains = [0, 0, 0, 0, 0];
+            eqState.width = 0;
             saveEqState();
             updateEqUI();
             applyEqSettings();
@@ -807,33 +851,55 @@
                 audioCtx = new AudioContext({ latencyHint: 'playback' });
                 analyser = audioCtx.createAnalyser();
 
-                // 2. 管道连接：Audio -> Analyser -> 5段EQ -> 软限幅防爆音 -> 静音闸门 -> 喇叭
+                // 2. 管道连接：Audio -> Analyser -> Preamp -> 5段EQ -> M/S声场 -> 防削波限幅 -> 静音闸门 -> 喇叭
                 const source = audioCtx.createMediaElementSource(audio);
+                preampNode = audioCtx.createGain();
+                preampNode.gain.value = 1;
+
                 eqBandNodes = EQ_BAND_FREQS.map((freq, idx) => {
                     const f = audioCtx.createBiquadFilter();
                     f.type = idx === 0 ? 'lowshelf' : (idx === EQ_BAND_FREQS.length - 1 ? 'highshelf' : 'peaking');
                     f.frequency.value = freq;
-                    if (f.type === 'peaking') f.Q.value = 1.1;
+                    if (f.type === 'peaking') f.Q.value = 0.75;
                     return f;
                 });
 
+                const splitter = audioCtx.createChannelSplitter(2);
+                const merger = audioCtx.createChannelMerger(2);
+                widthLL = audioCtx.createGain(); widthLL.gain.value = 1;
+                widthLR = audioCtx.createGain(); widthLR.gain.value = 0;
+                widthRL = audioCtx.createGain(); widthRL.gain.value = 0;
+                widthRR = audioCtx.createGain(); widthRR.gain.value = 1;
+
                 dspCompNode = audioCtx.createDynamicsCompressor();
-                dspCompNode.threshold.value = -2;
-                dspCompNode.knee.value = 6;
-                dspCompNode.ratio.value = 4;
-                dspCompNode.attack.value = 0.005;
-                dspCompNode.release.value = 0.12;
+                dspCompNode.threshold.value = -0.3;
+                dspCompNode.knee.value = 0;
+                dspCompNode.ratio.value = 12;
+                dspCompNode.attack.value = 0.001;
+                dspCompNode.release.value = 0.08;
 
                 warmupGainNode = audioCtx.createGain();
                 warmupGainNode.gain.value = 1;
 
                 source.connect(analyser);
-                let prevNode = analyser;
+                analyser.connect(preampNode);
+                let prevNode = preampNode;
                 eqBandNodes.forEach(node => {
                     prevNode.connect(node);
                     prevNode = node;
                 });
-                prevNode.connect(dspCompNode);
+
+                prevNode.connect(splitter);
+                splitter.connect(widthLL, 0);
+                splitter.connect(widthRL, 0);
+                splitter.connect(widthLR, 1);
+                splitter.connect(widthRR, 1);
+                widthLL.connect(merger, 0, 0);
+                widthLR.connect(merger, 0, 0);
+                widthRL.connect(merger, 0, 1);
+                widthRR.connect(merger, 0, 1);
+
+                merger.connect(dspCompNode);
                 dspCompNode.connect(warmupGainNode);
                 warmupGainNode.connect(audioCtx.destination);
 
