@@ -673,9 +673,7 @@
 
             const hint = document.getElementById('eq-status-hint');
             if (hint) {
-                hint.textContent = eqState.enabled
-                    ? 'EQ 已开启（经 Web Audio 调音与防爆音限幅）'
-                    : '原声直通（未劫持音频）';
+                hint.textContent = eqState.enabled ? 'EQ 已开启' : '原声直通';
             }
 
             const bandsWrap = document.getElementById('eq-bands');
@@ -688,7 +686,11 @@
             eqState.gains.forEach((g, idx) => {
                 const slider = document.querySelector(`.eq-band-slider[data-band="${idx}"]`);
                 const valEl = document.getElementById(`eq-val-${idx}`);
-                if (slider) slider.value = g;
+                if (slider) {
+                    slider.value = g;
+                    const pct = ((g + 12) / 24) * 100;
+                    slider.style.background = `linear-gradient(to right, var(--accent) ${pct}%, rgba(255, 255, 255, 0.12) ${pct}%)`;
+                }
                 if (valEl) valEl.textContent = `${g > 0 ? '+' : ''}${g} dB`;
             });
         }
@@ -724,10 +726,8 @@
             } else {
                 applyEqSettings();
             }
-            if (typeof showToast === 'function') {
-                showToast(eqState.enabled
-                    ? '🎛️ 已开启均衡器 (EQ)'
-                    : (isAudioCtxInitialized ? '🎧 已旁路 EQ（重进页面生效完全免劫持直通）' : '🎧 原声直通（未劫持音频）'));
+            if (eqState.enabled && typeof showToast === 'function') {
+                showToast('🎛️ 已开启均衡器 (EQ)');
             }
         }
 
