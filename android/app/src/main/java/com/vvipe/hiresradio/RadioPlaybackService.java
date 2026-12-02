@@ -3,6 +3,7 @@ package com.vvipe.hiresradio;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.media.audiofx.Equalizer;
+import android.media.audiofx.Virtualizer;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,17 +32,20 @@ public class RadioPlaybackService extends MediaSessionService {
     private static final int[] EQ_BAND_FREQS_HZ = {100, 320, 1000, 3500, 9000};
     private static volatile boolean eqEnabled = false;
     private static volatile double[] eqGains = {0, 0, 0, 0, 0};
+    private static volatile int eqWidth = 0;
     private static volatile RadioPlaybackService activeService;
 
     private ExoPlayer exoPlayer;
     private MediaSession mediaSession;
     private Equalizer equalizer;
+    private Virtualizer virtualizer;
 
-    public static void updateEqParams(boolean enabled, double[] gains) {
+    public static void updateEqParams(boolean enabled, double[] gains, int width) {
         eqEnabled = enabled;
         if (gains != null && gains.length == 5) {
             eqGains = gains.clone();
         }
+        eqWidth = Math.max(0, Math.min(60, width));
         RadioPlaybackService svc = activeService;
         if (svc != null) {
             svc.applyEqualizer();
@@ -181,29 +185,50 @@ public class RadioPlaybackService extends MediaSessionService {
                 equalizer = null;
             }
             equalizer = new Equalizer(0, sessionId);
-            applyEqualizer();
         } catch (Exception ignored) {
             equalizer = null;
         }
+        try {
+            if (virtualizer != null) {
+                virtualizer.release();
+                virtualizer = null;
+            }
+            virtualizer = new Virtualizer(0, sessionId);
+        } catch (Exception ignored) {
+            virtualizer = null;
+        }
+        applyEqualizer();
     }
 
     private void applyEqualizer() {
-        if (equalizer == null) return;
-        try {
-            equalizer.setEnabled(eqEnabled);
-            if (!eqEnabled) return;
-            short[] range = equalizer.getBandLevelRange();
-            short minMb = range[0];
-            short maxMb = range[1];
-            for (int i = 0; i < EQ_BAND_FREQS_HZ.length; i++) {
-                short band = equalizer.getBand(EQ_BAND_FREQS_HZ[i] * 1000);
-                if (band >= 0) {
-                    int targetMb = (int) Math.round(eqGains[i] * 100.0);
-                    short clamped = (short) Math.max(minMb, Math.min(maxMb, targetMb));
-                    equalizer.setBandLevel(band, clamped);
+        if (equalizer != null) {
+            try {
+                equalizer.setEnabled(eqEnabled);
+                if (eqEnabled) {
+                    short[] range = equalizer.getBandLevelRange();
+                    short minMb = range[0];
+                    short maxMb = range[1];
+                    for (int i = 0; i < EQ_BAND_FREQS_HZ.length; i++) {
+                        short band = equalizer.getBand(EQ_BAND_FREQS_HZ[i] * 1000);
+                        if (band >= 0) {
+                            int targetMb = (int) Math.round(eqGains[i] * 100.0);
+                            short clamped = (short) Math.max(minMb, Math.min(maxMb, targetMb));
+                            equalizer.setBandLevel(band, clamped);
+                        }
+                    }
                 }
-            }
-        } catch (Exception ignored) {}
+            } catch (Exception ignored) {}
+        }
+        if (virtualizer != null) {
+            try {
+                boolean virtOn = eqEnabled && eqWidth > 0;
+                virtualizer.setEnabled(virtOn);
+                if (virtOn && virtualizer.getStrengthSupported()) {
+                    short strength = (short) Math.max(0, Math.min(1000, Math.round((eqWidth / 60.0) * 1000.0)));
+                    virtualizer.setStrength(strength);
+                }
+            } catch (Exception ignored) {}
+        }
     }
 
     @Nullable
@@ -226,6 +251,10 @@ public class RadioPlaybackService extends MediaSessionService {
         if (equalizer != null) {
             try { equalizer.release(); } catch (Exception ignored) {}
             equalizer = null;
+        }
+        if (virtualizer != null) {
+            try { virtualizer.release(); } catch (Exception ignored) {}
+            virtualizer = null;
         }
         if (mediaSession != null) {
             mediaSession.release();

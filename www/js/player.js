@@ -849,7 +849,8 @@
             if (isNativeAudio && nativeAudioPlugin) {
                 nativeAudioPlugin.setEq({
                     enabled: !!eqState.enabled,
-                    gains: eqState.gains
+                    gains: eqState.gains,
+                    width: eqState.width || 0
                 }).catch(() => {});
                 return;
             }

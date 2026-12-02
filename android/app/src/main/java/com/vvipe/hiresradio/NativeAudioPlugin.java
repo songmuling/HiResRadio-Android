@@ -219,7 +219,8 @@ public class NativeAudioPlugin extends Plugin {
                 } catch (Exception ignored) {}
             }
         }
-        RadioPlaybackService.updateEqParams(enabled, gains);
+        int width = call.getInt("width", 0);
+        RadioPlaybackService.updateEqParams(enabled, gains, width);
         call.resolve();
     }
 
