@@ -112,6 +112,7 @@
             justify-content: safe center;
             align-items: safe center;
             height: 100vh;
+            height: 100dvh;
             min-height: 100dvh;
             margin: 0;
             overflow: hidden;

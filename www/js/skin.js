@@ -139,13 +139,8 @@
             });
         }
 
-        // 音质切换守卫:双水管才放行(单流如实展示,不可切换)
         function vsQualityClick() {
-            const st = stationList.find(s => s.id === currentStationId);
-            const dual = !!(st && st.streamPath && st.streamPath.flac && st.streamPath.mp3);
-            if (!dual) { showToast('📺 该频道只有一种音质'); return; }
-            setTimeout(refreshVSSkin, 80);
-            toggleQuality();
+            // Raw playback uses native file format directly
         }
 
         // 菜单/搜索框假交互:有回应但不可用,维持"真应用"错觉
@@ -350,20 +345,10 @@
                     q.style.opacity = '1';
                     q.style.cursor = 'default';
                 } else {
-                    const hasF = !!(st && st.streamPath && st.streamPath.flac);
-                    const hasM = !!(st && st.streamPath && st.streamPath.mp3);
-                    const dual = hasF && hasM;
-                    if (dual) {
-                        q.textContent = effectiveQuality().toUpperCase() + (sessionDowngraded ? ' 📶' : '');
-                    } else if (hasF) {
-                        q.textContent = 'FLAC';
-                    } else if (hasM) {
-                        q.textContent = 'MP3';
-                    } else {
-                        q.textContent = '—';
-                    }
-                    q.style.opacity = dual ? '1' : '0.45';
-                    q.style.cursor = dual ? 'pointer' : 'default';
+                    const hasFlac = !!(st && (st.hasFlac !== undefined ? st.hasFlac : !['wow', 'jay', 'tyl', 'gta5', 'vc'].includes(st.id)));
+                    q.textContent = st ? (hasFlac ? 'FLAC' : 'MP3') : '—';
+                    q.style.opacity = '1';
+                    q.style.cursor = 'default';
                 }
             }
             const lis = document.getElementById('vs-listeners');

@@ -47,7 +47,7 @@
         function lyricsNowSec() { return (Date.now() - lyricsServerSkewMs) / 1000; }
 
         // ---- lag(直播延迟)管理:FLAC 与 MP3 的缓冲差异大,按音质分别记忆 ----
-        function lyricsLagKey() { return 'radioLyricsLag_' + effectiveQuality(); }
+        function lyricsLagKey() { return 'radioLyricsLag_flac'; }
         function getLyricsLag() {
             const v = parseFloat(localStorage.getItem(lyricsLagKey()));
             return isNaN(v) ? LYRICS_LAG_DEFAULT : v;

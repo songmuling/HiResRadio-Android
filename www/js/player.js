@@ -699,33 +699,7 @@
                 return;
             }
 
-            // T4: 自动降级 —— FLAC 已重试过 1 次仍卡、频道有 MP3 水管、且用户没手动选过 MP3,
-            // 则本次重试直接切省流模式(会话级:刷新页面后重新尝试 FLAC,自愈)
-            if (retryCount >= 1 && !sessionDowngraded
-                && station.streamPath && station.streamPath.flac && station.streamPath.mp3
-                && effectiveQuality() === 'flac') {
-                sessionDowngraded = true;
-                retryCount = 0;
-                updateQualityBadgeUI(station);
-                showToast('📶 网络不稳,已自动切换省流模式(MP3)');
-            }
-
-            retryCount++;
-            console.log(`🔄 [${reason}] 网络卡顿，自动重试 (${retryCount}/${MAX_STALL_RETRIES})`);
-            setPlayerState('buffering'); // 保持缓冲状态，红点不灭
-
-            clearRetryTimer();
-            switchingStation = true; // load() 会触发中转 pause，标记忽略
-            audio.src = getStreamUrl(station);
-            audio.load();
-
-            retryTimer = setTimeout(() => {
-                retryTimer = null;
-                switchingStation = false;
-                if (userPausedFlag) return; // 用户在重试间隙点了暂停/切台，放弃本次重试
-                schedulePlayTimeout();      // 重试起播同样有超时兜底
-                audio.play().catch(() => { /* 失败交由 playTimeout 兜底 */ });
-            }, RETRY_DELAY);
+            // 非本地直出且非漫游的未知频道类型不再兜底
         }
 
         // ==========================================
@@ -1546,7 +1520,6 @@
                 lastNowPlaying = lastPlayingNext = null; // T6: 进度数据一并作废,防止空窗期拿旧台进度走表
                 songArtSongId = null; currentDisplayArt = ''; // T7: 旧台歌图作废,封面/锁屏回到频道封面,新歌图到达再换
                 updateCoverProgress(); // 立即清空旧频道的进度环与下一首提示 DOM，防止残留
-                audio.src = getStreamUrl(station); // 超级智能取流函数
                 audio.load();
             }
 
@@ -1614,10 +1587,6 @@
                     setPlayerState('buffering');
                     playRawStationTrack(true, station.id);
                     return;
-                }
-                if (station) {
-                    audio.src = getStreamUrl(station);
-                    audio.load();
                 }
                 initWebAudio();
                 if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -1750,13 +1719,6 @@
         // 🎛️ 狀態持久化系統 (音量、频道、音质)
         // ==========================================
         // 从浏览器缓存读取用户偏好
-        // T4: 音质策略 —— 默认 FLAC(给最好的),网络差时由重试引擎自动降级 MP3;
-        // 用户手动点徽章永远优先,且会清除会话降级
-        let preferredQuality = localStorage.getItem('radioQuality') || 'flac';
-        let sessionDowngraded = false; // 本次访问内因卡顿自动降级(不写入 localStorage,下次访问重试 FLAC)
-        function effectiveQuality() {
-            return sessionDowngraded ? 'mp3' : preferredQuality;
-        }
         let savedVolume = parseFloat(localStorage.getItem('radioVolume')) || 0.5;
         let savedMuted = localStorage.getItem('radioMuted') === 'true';
         let savedStationId = localStorage.getItem('radioStationId') || null;
@@ -1878,20 +1840,6 @@
             }
         }
         setInterval(updateCoverProgress, 1000);
-
-        // 智能獲取音頻流地址 (兼容各種寫法，自動降級)
-        function getStreamUrl(station) {
-            // 兼容你列表里的 streams 或 streamPath 两种命名
-            const streamObj = station.streamPath || {};
-            
-            // 终极防御：优先拿偏好音质 -> 没有就拿 FLAC -> 再没有拿 MP3 -> 最后有啥拿啥
-            let path = streamObj[effectiveQuality()] || streamObj['flac'] || streamObj['mp3'] || Object.values(streamObj)[0];
-            
-            // 防止意外崩溃：如果这个频道完全没写流地址，返回空
-            if (!path) return ''; 
-
-            return path.startsWith('http') ? path : radioBaseUrl + path;
-        }
 
         // 遇到网络卡顿，缓冲区空了，正在拼命拉取数据
         audio.addEventListener('waiting', () => {
