@@ -1480,8 +1480,8 @@
                     playRandomFMTrack(true, station.id);
                 }
                 return;
-            } else {
-                // 切到其他常规电台，停止漫游心跳并清理当前漫游直链
+            } else if (currentStationId !== id) {
+                // 切到其他电台时，才停止旧电台心跳并清理当前漫游直链
                 currentRandomUrl = '';
                 stopRandomFMHeartbeat(true);
             }
