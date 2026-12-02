@@ -154,6 +154,15 @@
                                 artistEl.title = artistTxt;
                             }
                             updateMediaSession({ station: activeStationObj, song: np.song });
+                            if (typeof rawData.has_flac === 'boolean') activeStationObj.hasFlac = rawData.has_flac;
+                            const badge = document.getElementById('quality-badge');
+                            if (badge && np.format) {
+                                const fmt = String(np.format).toUpperCase();
+                                badge.style.opacity = '1';
+                                badge.style.pointerEvents = 'none';
+                                badge.innerText = fmt;
+                                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
+                            }
                             if (typeof onNowPlayingForLyrics === 'function') {
                                 onNowPlayingForLyrics(np);
                             }
