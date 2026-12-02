@@ -1263,8 +1263,8 @@
                         <h4>${station.name} ${flacBadgeHtml}${newBadgeHtml}</h4>
                         <p>${station.artist}</p>
                     </div>
-                    <div style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 12px; font-size: 11px; color: var(--accent);">
-                        🎧 <span id="badge-${station.id}">0</span>
+                    <div style="display:inline-flex; align-items:center; gap:4px; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 12px; font-size: 11px; color: var(--accent);">
+                        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span id="badge-${station.id}">0</span>
                     </div>
                 </div>
             `}).join('');
