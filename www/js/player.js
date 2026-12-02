@@ -1275,8 +1275,7 @@
         function renderStationList() {
             listContainer.innerHTML = stationList.map(station => {
                 // 1. 智能侦测：检查这个频道有没有配置 flac 的水管
-                const streamObj = station.streamPath || {};
-                const hasFlac = !!streamObj['flac'];
+                const hasFlac = station.hasFlac !== undefined ? !!station.hasFlac : !['wow', 'jay', 'tyl', 'gta5', 'vc'].includes(station.id);
 
                 // 2. 如果有，就生成发光徽章的 HTML；如果没有，就是空的
                 const flacBadgeHtml = hasFlac ? `<span class="station-flac-badge">FLAC</span>` : '';
@@ -1760,34 +1759,7 @@
         let savedMuted = localStorage.getItem('radioMuted') === 'true';
         let savedStationId = localStorage.getItem('radioStationId') || null;
 
-        function toggleQuality() {
-            // T4: 用户手动切换 = 接管音质,清除会话自动降级;
-            // 翻转基准用生效音质 —— 降级会话中徽章显示 MP3,点击必须能回到 FLAC
-            preferredQuality = effectiveQuality() === 'mp3' ? 'flac' : 'mp3';
-            sessionDowngraded = false;
-            localStorage.setItem('radioQuality', preferredQuality); // 記住選擇
-
-            const station = stationList.find(s => s.id === currentStationId);
-            if (station) updateQualityBadgeUI(station);
-
-            // 如果當前正在播放，立刻強制無縫切換流！
-            if (currentStationId && station) {
-                const isPlaying = !audio.paused;
-
-                // ！！！核心修復：直接換源，不要走 selectStation ！！！
-                // U4: 标记 load() 引发的中转 pause，避免打断随后的无声预缓冲
-                beginAudioSourceSwap();
-                audio.src = getStreamUrl(station);
-                audio.load();
-                if (isPlaying) {
-                    // U4: 换源后同样走 2 秒无声预缓冲，保证切流不破音、不卡顿
-                    stopSilentWarmup(); // U4: 收尾进行中的无声预缓冲
-                    clearPlayTimeout();
-                    setPlayerState('buffering');
-                    startSilentWarmup();
-                }
-            }
-        }
+        function toggleQuality() {}
 
         // T4: 音质徽章 UI(按频道水管与当前生效音质渲染;双水管才可点)
         function updateQualityBadgeUI(station) {
