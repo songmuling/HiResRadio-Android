@@ -3070,19 +3070,27 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
 }
 
 .audio-dsp-badge {
-    background: rgba(255, 255, 255, 0.08);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    background: rgba(7, 8, 11, 0.45);
     color: var(--text-sub);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--border-hairline);
+    padding: 3px 9px;
+}
+
+.audio-dsp-badge:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    color: var(--text-main);
 }
 
 .audio-dsp-badge.dsp-direct {
-    background: rgba(46, 230, 184, 0.14);
     color: var(--accent);
-    border-color: rgba(46, 230, 184, 0.35);
+    border-color: rgba(46, 230, 184, 0.3);
 }
 
 .audio-dsp-badge.dsp-vinyl {
-    background: rgba(251, 191, 36, 0.15);
-    color: #fbbf24;
-    border-color: rgba(251, 191, 36, 0.35);
+    color: #f6c453;
+    border-color: rgba(246, 196, 83, 0.32);
 }
