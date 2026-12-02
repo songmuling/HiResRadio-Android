@@ -42,7 +42,6 @@
                 </div>
                 <div class="now-playing">
                     <div class="cover-wrap">
-                        <div class="spatial-halo" id="spatial-halo" aria-hidden="true"></div>
                         <div class="cover-art" id="current-cover" style="background-image: url('');"></div>
                         <svg id="cover-progress" class="cover-progress" viewBox="0 0 100 100" aria-hidden="true">
                             <circle class="cp-track" cx="50" cy="50" r="48" fill="none" />
@@ -72,7 +71,6 @@
                             <div id="quality-badge" class="quality-badge quality-mp3" onclick="toggleQuality()">
                                 MP3
                             </div>
-                            <span id="audio-dsp-badge" class="quality-badge audio-dsp-badge" onclick="cycleAudioDspMode()" title="切换音频输出模式：原声直通 / 黑胶暖声 / 标准监听">原声直通</span>
                             <span id="timecode-pill" class="timecode-pill" style="display:none;">00:00 / 00:00</span>
                         </div>
                         <div id="ambient-lyric" class="ambient-lyric" onclick="toggleLyricsModal(event)"></div>
@@ -110,6 +108,16 @@
                     <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5"
                         oninput="changeVolume(this.value)">
                 </div>
+                <button type="button" id="eq-toggle-btn" class="eq-circle-btn" onclick="toggleEqModal(event)" title="均衡器 (EQ)" aria-label="均衡器">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                        <line x1="6" y1="4" x2="6" y2="20" />
+                        <line x1="12" y1="4" x2="12" y2="20" />
+                        <line x1="18" y1="4" x2="18" y2="20" />
+                        <circle cx="6" cy="9" r="2" fill="currentColor" />
+                        <circle cx="12" cy="15" r="2" fill="currentColor" />
+                        <circle cx="18" cy="10" r="2" fill="currentColor" />
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -157,6 +165,60 @@
                 </button>
             </div>
         </span>
+    </div>
+
+    <div id="eq-modal" class="comments-modal-overlay" onclick="closeEqModal(event)">
+        <div class="eq-modal-content" onclick="event.stopPropagation()">
+            <button class="close-modal-btn" onclick="closeEqModal()" aria-label="关闭均衡器">✕</button>
+            <div class="eq-header">
+                <div>
+                    <h3>均衡器 · EQ</h3>
+                    <span class="eq-sub-hint" id="eq-status-hint">原声直通（未劫持音频）</span>
+                </div>
+                <label class="eq-switch">
+                    <input type="checkbox" id="eq-enable-switch" onchange="setEqEnabled(this.checked)">
+                    <span class="eq-switch-slider"></span>
+                </label>
+            </div>
+            <div class="eq-presets" id="eq-presets">
+                <button type="button" class="eq-preset-btn" data-preset="vinyl" onclick="selectEqPreset('vinyl')">黑胶暖声</button>
+                <button type="button" class="eq-preset-btn" data-preset="harman" onclick="selectEqPreset('harman')">哈曼参考</button>
+                <button type="button" class="eq-preset-btn" data-preset="vocal" onclick="selectEqPreset('vocal')">清澈人声</button>
+                <button type="button" class="eq-preset-btn" data-preset="bass" onclick="selectEqPreset('bass')">低音增强</button>
+                <button type="button" class="eq-preset-btn" data-preset="custom" onclick="selectEqPreset('custom')">自定义</button>
+            </div>
+            <div class="eq-bands" id="eq-bands">
+                <div class="eq-band-row">
+                    <span class="eq-band-freq">60Hz</span>
+                    <input type="range" class="eq-band-slider" data-band="0" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(0, this.value)">
+                    <span class="eq-band-val" id="eq-val-0">0 dB</span>
+                </div>
+                <div class="eq-band-row">
+                    <span class="eq-band-freq">230Hz</span>
+                    <input type="range" class="eq-band-slider" data-band="1" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(1, this.value)">
+                    <span class="eq-band-val" id="eq-val-1">0 dB</span>
+                </div>
+                <div class="eq-band-row">
+                    <span class="eq-band-freq">910Hz</span>
+                    <input type="range" class="eq-band-slider" data-band="2" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(2, this.value)">
+                    <span class="eq-band-val" id="eq-val-2">0 dB</span>
+                </div>
+                <div class="eq-band-row">
+                    <span class="eq-band-freq">3.6kHz</span>
+                    <input type="range" class="eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(3, this.value)">
+                    <span class="eq-band-val" id="eq-val-3">0 dB</span>
+                </div>
+                <div class="eq-band-row">
+                    <span class="eq-band-freq">14kHz</span>
+                    <input type="range" class="eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" oninput="onEqBandInput(4, this.value)">
+                    <span class="eq-band-val" id="eq-val-4">0 dB</span>
+                </div>
+            </div>
+            <div class="eq-footer">
+                <button type="button" class="update-btn-secondary" onclick="resetEqFlat()">归零重置</button>
+                <button type="button" class="update-btn-primary" onclick="closeEqModal()">完成</button>
+            </div>
+        </div>
     </div>
 
     <div id="update-modal" class="comments-modal-overlay" onclick="closeUpdateModal(event)">

@@ -106,6 +106,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (cap.Plugins.App) {
         cap.Plugins.App.addListener('backButton', ({ canGoBack }) => {
+            const eqModal = document.getElementById('eq-modal');
+            if (eqModal && eqModal.classList.contains('show')) {
+                eqModal.classList.remove('show');
+                return;
+            }
             const comments = document.getElementById('comments-modal');
             if (comments && comments.classList.contains('show')) {
                 comments.classList.remove('show');

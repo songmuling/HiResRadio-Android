@@ -549,7 +549,6 @@
                 try {
                     syncSpatialCover();
                     switchSpatialTab(spatialTab);
-                    if (typeof startSpatialHalo === 'function') startSpatialHalo();
                 } catch (e) { console.error(e); }
             } else {
                 try { switchSpatialTab('channels', true); } catch (e) {}
@@ -622,50 +621,3 @@
             // Android App 固定使用沉浸黑胶 (Spatial Vinyl)
             setSkinMode('spatial');
         }
-
-        // ---- 黑胶低频呼吸光环 (Audio-Reactive Halo) ----
-        var haloRafId = null;
-        var haloSmoothBass = 0;
-        function tickSpatialHalo() {
-            haloRafId = null;
-            if (!document.body.classList.contains('spatial-skin') || document.hidden) return;
-            const halo = document.getElementById('spatial-halo');
-            if (halo) {
-                let targetBass = 0;
-                if (typeof audio !== 'undefined' && audio && !audio.paused &&
-                    typeof analyser !== 'undefined' && analyser &&
-                    typeof dataArray !== 'undefined' && dataArray) {
-                    analyser.getByteFrequencyData(dataArray);
-                    let sum = 0;
-                    const bins = Math.min(6, dataArray.length);
-                    for (let i = 0; i < bins; i++) sum += dataArray[i];
-                    targetBass = (sum / (bins * 255));
-                }
-                haloSmoothBass = haloSmoothBass * 0.72 + targetBass * 0.28;
-                const scale = 1 + haloSmoothBass * 0.18;
-                const opacity = 0.28 + haloSmoothBass * 0.68;
-                halo.style.setProperty('--halo-scale', scale.toFixed(3));
-                halo.style.setProperty('--halo-opacity', Math.min(0.96, opacity).toFixed(3));
-            }
-            if (typeof audio !== 'undefined' && audio && !audio.paused) {
-                haloRafId = requestAnimationFrame(tickSpatialHalo);
-            } else if (haloSmoothBass > 0.01) {
-                haloRafId = requestAnimationFrame(tickSpatialHalo);
-            }
-        }
-
-        function startSpatialHalo() {
-            if (!haloRafId && document.body.classList.contains('spatial-skin') && !document.hidden) {
-                haloRafId = requestAnimationFrame(tickSpatialHalo);
-            }
-        }
-
-        if (typeof audio !== 'undefined' && audio) {
-            audio.addEventListener('play', startSpatialHalo);
-            audio.addEventListener('playing', startSpatialHalo);
-            audio.addEventListener('pause', startSpatialHalo);
-        }
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) startSpatialHalo();
-        });
-        startSpatialHalo();
