@@ -266,8 +266,13 @@
             const cid = getRandomClientId();
             const stId = (curSt && curSt.id) || 'random_fm';
             const stName = (curSt && curSt.name) || '随心漫游';
-            const songName = (currentRandomTrack && currentRandomTrack.name) || `${stName}曲目`;
-            const artistName = (currentRandomTrack && currentRandomTrack.ar ? currentRandomTrack.ar.map(a => a.name).join(' / ') : '') || '未知歌手';
+            const rawSong = (typeof lastNowPlaying !== 'undefined' && lastNowPlaying && lastNowPlaying.song) ? lastNowPlaying.song : null;
+            const songName = (curSt && curSt.isRandomFM)
+                ? ((currentRandomTrack && currentRandomTrack.name) || `${stName}曲目`)
+                : ((rawSong && rawSong.title) || `${stName}曲目`);
+            const artistName = (curSt && curSt.isRandomFM)
+                ? ((currentRandomTrack && currentRandomTrack.ar ? currentRandomTrack.ar.map(a => a.name).join(' / ') : '') || '未知歌手')
+                : ((rawSong && rawSong.artist) || (curSt && curSt.artist) || '未知歌手');
 
             const payload = {
                 client_id: cid,
@@ -1362,7 +1367,8 @@
                 audio.src = fullUrl;
                 audio.addEventListener('loadedmetadata', () => {
                     try {
-                        if (seekOffset > 1 && audio.duration && seekOffset < audio.duration - 2) {
+                        const dur = audio.duration || Number(np.duration) || 0;
+                        if (seekOffset > 1 && dur && seekOffset < dur - 2) {
                             audio.currentTime = seekOffset;
                         }
                     } catch (e) {}
