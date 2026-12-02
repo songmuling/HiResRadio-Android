@@ -1369,6 +1369,8 @@
                 const badge = document.getElementById('quality-badge');
                 if (badge) {
                     const fmt = (np.format || 'FLAC').toUpperCase();
+                    badge.style.opacity = '1';
+                    badge.style.pointerEvents = 'none';
                     badge.innerText = fmt;
                     badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
                 }
@@ -1765,33 +1767,17 @@
         function updateQualityBadgeUI(station) {
             const badge = document.getElementById('quality-badge');
             if (!badge) return;
+            badge.style.opacity = '1';
+            badge.style.pointerEvents = 'none';
+            badge.style.cursor = 'default';
             if (station && station.isRandomFM) {
-                badge.style.opacity = '1';
-                badge.style.pointerEvents = 'none';
                 badge.innerText = currentRandomQuality || 'FLAC';
                 badge.className = `quality-badge quality-${(currentRandomQuality || 'FLAC').toLowerCase()}`;
                 return;
             }
-            const streamObj = (station && station.streamPath) || {};
-            const hasFlac = !!streamObj['flac'];
-            const hasMp3 = !!streamObj['mp3'];
-            const eff = effectiveQuality();
-            if (hasFlac && hasMp3) {
-                badge.style.opacity = '1';
-                badge.style.pointerEvents = 'auto'; // 允许点击
-                badge.innerText = eff.toUpperCase();
-                badge.className = `quality-badge quality-${eff}`;
-            } else if (hasFlac) {
-                badge.style.opacity = '1';
-                badge.style.pointerEvents = 'none'; // 禁用点击
-                badge.innerText = 'FLAC';
-                badge.className = 'quality-badge quality-flac';
-            } else {
-                badge.style.opacity = '0.4';
-                badge.style.pointerEvents = 'none'; // 禁用点击
-                badge.innerText = 'MP3';
-                badge.className = 'quality-badge quality-mp3';
-            }
+            const hasFlac = station && (station.hasFlac !== undefined ? !!station.hasFlac : !['wow', 'jay', 'tyl', 'gta5', 'vc'].includes(station.id));
+            badge.innerText = hasFlac ? 'FLAC' : 'MP3';
+            badge.className = `quality-badge quality-${hasFlac ? 'flac' : 'mp3'}`;
         }
 
         // T6: 封面进度环 + 下一首悬浮条(每秒一次,与歌词共用同一套延迟补偿时钟)
