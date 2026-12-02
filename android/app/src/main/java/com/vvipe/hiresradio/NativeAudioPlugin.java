@@ -140,6 +140,8 @@ public class NativeAudioPlugin extends Plugin {
         String artist = call.getString("artist", "");
         String artworkUrl = call.getString("artworkUrl", "");
         boolean autoPlay = call.getBoolean("autoPlay", true);
+        double startPosSec = call.getDouble("startPosition", 0.0);
+        long startPosMs = Math.max(0L, Math.round(startPosSec * 1000.0));
 
         requestNotificationPermissionOnce();
         withController(() -> {
@@ -147,7 +149,11 @@ public class NativeAudioPlugin extends Plugin {
                     .setUri(url)
                     .setMediaMetadata(buildMetadata(title, artist, artworkUrl))
                     .build();
-            mediaController.setMediaItem(item);
+            if (startPosMs > 0) {
+                mediaController.setMediaItem(item, startPosMs);
+            } else {
+                mediaController.setMediaItem(item);
+            }
             mediaController.prepare();
             mediaController.setPlayWhenReady(autoPlay);
             call.resolve();

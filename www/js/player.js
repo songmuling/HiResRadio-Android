@@ -363,6 +363,7 @@
                 paused: true,
                 ended: false,
                 currentTime: 0,
+                pendingStartPos: 0,
                 duration: 0,
                 volume: 0.5,
                 muted: false
@@ -437,11 +438,14 @@
                     state.src = v ? String(v) : '';
                     state.preparedSrc = '';
                     state.currentTime = 0;
+                    state.pendingStartPos = 0;
                     state.duration = 0;
                     state.ended = false;
                 },
                 get paused() { return state.paused; },
                 get ended() { return state.ended; },
+                get pendingStartPos() { return state.pendingStartPos; },
+                set pendingStartPos(v) { state.pendingStartPos = Math.max(0, Number(v) || 0); },
                 get currentTime() { return state.currentTime; },
                 set currentTime(v) {
                     const sec = Math.max(0, Number(v) || 0);
@@ -466,6 +470,7 @@
                         state.preparedSrc = '';
                         state.paused = true;
                         state.currentTime = 0;
+                    state.pendingStartPos = 0;
                         state.duration = 0;
                         plugin.stop().catch(() => {});
                     }
@@ -483,12 +488,15 @@
                     const artistEl = document.getElementById('current-artist');
                     const cur = (typeof stationList !== 'undefined' && typeof currentStationId !== 'undefined')
                         ? stationList.find(s => s.id === currentStationId) : null;
+                    const startPos = state.pendingStartPos || 0;
+                    state.pendingStartPos = 0;
                     return plugin.playUrl({
                         url: state.src,
                         title: (titleEl && titleEl.innerText) || (cur && cur.name) || 'Hi-Res Radio',
                         artist: (artistEl && artistEl.innerText) || (cur && cur.artist) || '',
                         artworkUrl: (typeof currentDisplayArt !== 'undefined' && currentDisplayArt) || (cur && cur.coverUrl) || '',
-                        autoPlay: true
+                        autoPlay: true,
+                        startPosition: startPos
                     });
                 },
                 pause() {
@@ -1365,14 +1373,20 @@
 
                 beginAudioSourceSwap();
                 audio.src = fullUrl;
-                audio.addEventListener('loadedmetadata', () => {
-                    try {
-                        const dur = audio.duration || Number(np.duration) || 0;
-                        if (seekOffset > 1 && dur && seekOffset < dur - 2) {
-                            audio.currentTime = seekOffset;
-                        }
-                    } catch (e) {}
-                }, { once: true });
+                const initDur = Number(np.duration) || 0;
+                const validSeek = (seekOffset > 1 && (!initDur || seekOffset < initDur - 2)) ? seekOffset : 0;
+                if (isNativeAudio) {
+                    audio.pendingStartPos = validSeek;
+                } else {
+                    audio.addEventListener('loadedmetadata', () => {
+                        try {
+                            const dur = audio.duration || initDur;
+                            if (validSeek > 1 && dur && validSeek < dur - 2) {
+                                audio.currentTime = validSeek;
+                            }
+                        } catch (e) {}
+                    }, { once: true });
+                }
                 audio.load();
 
                 if (autoPlay) {
