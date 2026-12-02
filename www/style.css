@@ -3012,8 +3012,14 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
     }
 
     body.spatial-skin .status-bar {
-        margin-bottom: 12px;
+        justify-content: flex-end !important;
+        margin-bottom: 4px;
         gap: 10px;
+    }
+
+    body.spatial-skin .status-bar > div:first-child,
+    body.spatial-skin #metrics-bar {
+        display: none !important;
     }
 
     body.spatial-skin .cover-wrap {
