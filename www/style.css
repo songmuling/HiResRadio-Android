@@ -3011,6 +3011,10 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
         gap: 10px;
     }
 
+    body.spatial-skin .deck-left > div {
+        width: 100%;
+    }
+
     body.spatial-skin .status-bar {
         justify-content: flex-end !important;
         margin-bottom: 4px;
@@ -3072,6 +3076,10 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
         padding: 2px 6px;
         gap: 8px;
         justify-content: center;
+    }
+
+    body.spatial-skin .deck-left > div {
+        width: 100%;
     }
 
     body.spatial-skin .status-bar {
