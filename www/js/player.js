@@ -867,10 +867,13 @@
 
         function applyEqSettings() {
             if (isNativeAudio && nativeAudioPlugin) {
+                eqState.enabled = false;
+                const eqBtn = document.getElementById('eq-toggle-btn');
+                if (eqBtn) eqBtn.style.display = 'none';
                 nativeAudioPlugin.setEq({
-                    enabled: !!eqState.enabled,
-                    gains: eqState.gains,
-                    width: eqState.width || 0
+                    enabled: false,
+                    gains: [0, 0, 0, 0, 0],
+                    width: 0
                 }).catch(() => {});
                 return;
             }
@@ -1417,10 +1420,10 @@
         }
 
         // 选择频道
-        function selectStation(id, autoPlay = true) {
+        function selectStation(id, autoPlay = true, forceReload = false) {
             const station = stationList.find(s => s.id === id);
             if (!station) return;
-            if (currentStationId === id && autoPlay && !audio.paused) return;
+            if (!forceReload && currentStationId === id && autoPlay && !audio.paused) return;
 
             const toastContainer = document.getElementById('toast-container');
             if (toastContainer) {
@@ -1513,7 +1516,7 @@
                     return;
                 }
                 startPolling(1000);
-                if (!isSameStation || audio.paused) {
+                if (forceReload || !isSameStation || audio.paused) {
                     resetLyricsState();
                     setPlayerState('buffering');
                     playRawStationTrack(true, station.id);

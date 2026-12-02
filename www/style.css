@@ -3021,6 +3021,10 @@ body.spatial-skin .spatial-lyrics-slot .lyrics-calib-rail:focus-within {
         gap: 10px;
     }
 
+    body.spatial-skin #eq-toggle-btn {
+        display: none !important;
+    }
+
     body.spatial-skin .status-bar > div:first-child,
     body.spatial-skin #metrics-bar {
         display: none !important;

@@ -83,7 +83,7 @@ function setRouteMode(routeId) {
     }
     if (prev !== routeId && typeof currentStationId !== 'undefined' && currentStationId && typeof selectStation === 'function') {
         const wasPlaying = typeof audio !== 'undefined' && audio && !audio.paused;
-        selectStation(currentStationId, wasPlaying);
+        selectStation(currentStationId, wasPlaying, true);
         if (typeof fetchRadioMetrics === 'function') fetchRadioMetrics();
     }
 }
@@ -164,7 +164,7 @@ async function syncRemoteStations() {
             artist: s.artist,
             isRandomFM: !!s.isRandomFM,
             playlistId: s.playlistId || '',
-            streamPath: s.streamPath || null,
+            rawFolder: s.rawFolder || '',
             newUntil: s.newUntil || '',
             cover: s.coverUrl ? s.coverUrl.split('/file/headicon/').pop() : ''
         })));
