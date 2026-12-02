@@ -181,6 +181,16 @@ public class NativeAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void seekTo(PluginCall call) {
+        double sec = call.getDouble("position", 0.0);
+        long ms = Math.max(0L, Math.round(sec * 1000.0));
+        withController(() -> {
+            mediaController.seekTo(ms);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void setVolume(PluginCall call) {
         float vol = call.getFloat("volume", 1.0f);
         float clamped = Math.max(0f, Math.min(1f, vol));

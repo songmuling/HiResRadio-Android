@@ -35,6 +35,7 @@ const stationList = [
     },
     {
         id: 'xhd',
+        rawFolder: '小虎队',
         name: '小虎队',
         artist: 'Little Tiger',
         streamPath: {
@@ -46,6 +47,7 @@ const stationList = [
     },
     {
         id: 'mww',
+        rawFolder: '莫文蔚',
         name: '莫文蔚',
         artist: 'Karen Mok',
         streamPath: {
@@ -57,6 +59,7 @@ const stationList = [
     },
     {
         id: 'wj',
+        rawFolder: '王杰',
         name: '王杰',
         artist: 'Dave Wang',
         streamPath: {
@@ -68,6 +71,7 @@ const stationList = [
     },
     {
         id: 'ts',
+        rawFolder: 'taylor_swift',
         name: 'Taylor Swift',
         artist: 'Taylor Alison Swift',
         streamPath: {
@@ -78,6 +82,7 @@ const stationList = [
     },
     {
         id: 'aa',
+        rawFolder: 'adele_adkins',
         name: 'Adele Adkins',
         artist: 'Adele Adkins',
         streamPath: {
@@ -88,6 +93,7 @@ const stationList = [
     },
     {
         id: 'beyond',
+        rawFolder: 'beyond',
         name: 'Beyond',
         artist: 'Beyond',
         streamPath: {
@@ -98,6 +104,7 @@ const stationList = [
     },
     {
         id: 'zs',
+        rawFolder: '周深',
         name: '周深',
         artist: 'Charlie',
         streamPath: {
@@ -108,6 +115,7 @@ const stationList = [
     },
     {
         id: 'lzs',
+        rawFolder: '李宗盛',
         name: '李宗盛',
         artist: 'Jonathan Lee',
         streamPath: {
@@ -118,6 +126,7 @@ const stationList = [
     },
     {
         id: 'ps',
+        rawFolder: '朴树',
         name: '朴树',
         artist: '濮树',
         streamPath: {
@@ -128,6 +137,7 @@ const stationList = [
     },
     {
         id: 'wow',
+        rawFolder: '魔兽世界',
         name: '魔兽世界',
         artist: 'World of Warcraft',
         streamPath: { mp3: '/listen/魔兽世界/radio.mp3' },
@@ -135,6 +145,7 @@ const stationList = [
     },
     {
         id: 'ow',
+        rawFolder: '守望先锋',
         name: '守望先锋',
         artist: 'Overwatch',
         streamPath: {
@@ -145,6 +156,7 @@ const stationList = [
     },
     {
         id: 'yryscmq',
+        rawFolder: '一人一首成名曲',
         name: '一人一首成名曲',
         artist: '群星',
         streamPath: {
@@ -155,6 +167,7 @@ const stationList = [
     },
     {
         id: 'wf',
+        rawFolder: '王菲',
         name: '王菲',
         artist: 'Faye Wong',
         streamPath: {
@@ -165,6 +178,7 @@ const stationList = [
     },
     {
         id: 'dzq',
+        rawFolder: '邓紫棋',
         name: '邓紫棋',
         artist: 'G.E.M.',
         streamPath: {
@@ -175,6 +189,7 @@ const stationList = [
     },
     {
         id: 'jay',
+        rawFolder: 'jay_chou',
         name: '周杰伦',
         artist: 'Jay Chou',
         streamPath: { mp3: '/listen/jay_chou/radio.mp3' },
@@ -182,6 +197,7 @@ const stationList = [
     },
     {
         id: 'cyx',
+        rawFolder: '陈奕迅',
         name: '陈奕迅',
         artist: 'Eason Chan',
         streamPath: {
@@ -192,6 +208,7 @@ const stationList = [
     },
     {
         id: 'tz',
+        rawFolder: '陶喆',
         name: '陶喆',
         artist: 'David Zee Tao',
         streamPath: {
@@ -202,6 +219,7 @@ const stationList = [
     },
     {
         id: 'wlh',
+        rawFolder: '王力宏',
         name: '王力宏',
         artist: 'Wang Leehom',
         streamPath: {
@@ -212,6 +230,7 @@ const stationList = [
     },
     {
         id: 'zgr',
+        rawFolder: '张国荣',
         name: '张国荣',
         artist: 'Leslie Cheung',
         streamPath: {
@@ -222,6 +241,7 @@ const stationList = [
     },
     {
         id: 'lj',
+        rawFolder: '李健',
         name: '李健',
         artist: 'Li Jian',
         streamPath: {
@@ -232,6 +252,7 @@ const stationList = [
     },
     {
         id: 'syz',
+        rawFolder: '孙燕姿',
         name: '孙燕姿',
         artist: 'Stefanie Sun',
         streamPath: {
@@ -242,6 +263,7 @@ const stationList = [
     },
     {
         id: 'ljj',
+        rawFolder: '林俊杰',
         name: '林俊杰',
         artist: 'JJ Lin',
         streamPath: {
@@ -252,6 +274,7 @@ const stationList = [
     },
     {
         id: 'ldh',
+        rawFolder: '刘德华',
         name: '刘德华',
         artist: 'Andy Lau',
         streamPath: {
@@ -262,6 +285,7 @@ const stationList = [
     },
     {
         id: 'zxy',
+        rawFolder: '张学友',
         name: '张学友',
         artist: 'Jacky Cheung',
         streamPath: {
@@ -272,6 +296,7 @@ const stationList = [
     },
     {
         id: 'tyl',
+        rawFolder: '谭咏麟',
         name: '谭咏麟',
         artist: 'Alan Tam',
         streamPath: { mp3: '/listen/谭咏麟/radio.mp3' },
@@ -279,6 +304,7 @@ const stationList = [
     },
     {
         id: 'lb',
+        rawFolder: '梁博',
         name: '梁博',
         artist: 'Bruce Liang',
         streamPath: {
@@ -289,6 +315,7 @@ const stationList = [
     },
     {
         id: 'lvda',
+        rawFolder: '纯音乐',
         name: 'La Voix Des Anges',
         artist: 'Dominica',
         streamPath: {
@@ -299,6 +326,7 @@ const stationList = [
     },
     {
         id: 'gta5',
+        rawFolder: 'gta_5',
         name: '洛圣都广播 (GTA 5)',
         artist: 'Los Santos FM',
         streamPath: { mp3: '/listen/gta_5/radio.mp3' },
@@ -306,6 +334,7 @@ const stationList = [
     },
     {
         id: 'vc',
+        rawFolder: 'vice_city',
         name: '罪恶都市 (Vice City)',
         artist: 'Vice City FM',
         streamPath: { mp3: '/listen/vice_city/radio.mp3' },

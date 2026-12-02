@@ -260,7 +260,7 @@
 
         function sendRandomFMHeartbeat(action = 'heartbeat', overrideStation = null) {
             const curSt = overrideStation || stationList.find(s => s.id === currentStationId);
-            if (action === 'heartbeat' && (!curSt || !curSt.isRandomFM || audio.paused)) {
+            if (action === 'heartbeat' && (!curSt || (!curSt.isRandomFM && !curSt.rawFolder) || audio.paused)) {
                 return;
             }
             const cid = getRandomClientId();
@@ -303,11 +303,11 @@
 
         function startRandomFMHeartbeat() {
             const curSt = stationList.find(s => s.id === currentStationId);
-            if (!curSt || !curSt.isRandomFM) return;
+            if (!curSt || (!curSt.isRandomFM && !curSt.rawFolder)) return;
             clearRandomFMPauseDisconnect();
             stopRandomFMHeartbeat(false);
             randomFMHeartbeatActive = true;
-            activeHeartbeatStation = { id: curSt.id, name: curSt.name, isRandomFM: true };
+            activeHeartbeatStation = { id: curSt.id, name: curSt.name, isRandomFM: !!curSt.isRandomFM, rawFolder: curSt.rawFolder || '' };
             sendRandomFMHeartbeat('heartbeat', activeHeartbeatStation);
             randomFMHeartbeatTimer = setInterval(() => {
                 sendRandomFMHeartbeat('heartbeat', activeHeartbeatStation);
@@ -354,6 +354,7 @@
             const state = {
                 src: '',
                 preparedSrc: '',
+                metaEmittedForSrc: '',
                 paused: true,
                 ended: false,
                 currentTime: 0,
@@ -374,6 +375,15 @@
                         state.ended = false;
                         if (wasPaused) emit('play');
                         emit('playing');
+                        if (state.preparedSrc && state.metaEmittedForSrc !== state.preparedSrc) {
+                            plugin.getState().then(st => {
+                                if (st && st.duration > 0) state.duration = Number(st.duration) || 0;
+                                if (state.metaEmittedForSrc !== state.preparedSrc) {
+                                    state.metaEmittedForSrc = state.preparedSrc;
+                                    emit('loadedmetadata');
+                                }
+                            }).catch(() => {});
+                        }
                     } else if (s === 'waiting') {
                         emit('waiting');
                     } else if (s === 'paused') {
@@ -428,7 +438,11 @@
                 get paused() { return state.paused; },
                 get ended() { return state.ended; },
                 get currentTime() { return state.currentTime; },
-                set currentTime(v) { state.currentTime = Number(v) || 0; },
+                set currentTime(v) {
+                    const sec = Math.max(0, Number(v) || 0);
+                    state.currentTime = sec;
+                    plugin.seekTo({ position: sec }).catch(() => {});
+                },
                 get duration() { return state.duration; },
                 get volume() { return state.volume; },
                 set volume(v) {
@@ -639,6 +653,19 @@
             }
 
             // 漫游频道专用续播重试：绝不调用 getStreamUrl()（会返回空导致跳歌），而是带进度重载当前歌
+            if (station.rawFolder) {
+                retryCount++;
+                setPlayerState('buffering');
+                clearRetryTimer();
+                retryTimer = setTimeout(() => {
+                    retryTimer = null;
+                    switchingStation = false;
+                    if (userPausedFlag) return;
+                    playRawStationTrack(true, station.id);
+                }, RETRY_DELAY);
+                return;
+            }
+
             if (station.isRandomFM) {
                 if (!currentRandomUrl) {
                     retryCount = 0;
@@ -1291,6 +1318,87 @@
             updateMediaSession({ station });
         }
 
+        // ==========================================
+        // Raw FLAC Pseudo-Sync Engine
+        // ==========================================
+        let rawTrackLoading = false;
+        let currentRawUrl = '';
+
+        async function playRawStationTrack(autoPlay = true, targetStationId = null) {
+            const reqStationId = targetStationId || currentStationId;
+            const reqStation = stationList.find(s => s.id === reqStationId);
+            if (!reqStation || !reqStation.rawFolder || rawTrackLoading) return;
+
+            rawTrackLoading = true;
+            try {
+                const res = await fetch(`${radioBaseUrl}/api/raw-nowplaying?id=${encodeURIComponent(reqStation.rawFolder)}&t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(8000)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (currentStationId !== reqStationId) return;
+
+                const np = data && data.now_playing;
+                if (!np || !np.url) throw new Error('Empty raw nowplaying');
+
+                const song = np.song || {};
+                const titleEl = document.getElementById('current-title');
+                const artistEl = document.getElementById('current-artist');
+                if (titleEl) titleEl.innerText = song.title || reqStation.name;
+                if (artistEl) artistEl.innerText = `${reqStation.name} · ${song.artist || reqStation.artist}`;
+
+                lastNowPlaying = np;
+                lastPlayingNext = data.playing_next || null;
+                updateMediaSession(reqStation, { title: song.title || reqStation.name, artist: song.artist || reqStation.artist });
+
+                const badge = document.getElementById('quality-badge');
+                if (badge) {
+                    const fmt = (np.format || 'FLAC').toUpperCase();
+                    badge.innerText = fmt;
+                    badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
+                }
+
+                if (typeof fetchSyncedLyrics === 'function') {
+                    fetchSyncedLyrics(song.title || '', song.artist || reqStation.artist, reqStation.id);
+                }
+
+                const fullUrl = `${radioBaseUrl}${np.url}`;
+                const seekOffset = Math.max(0, (Date.now() / 1000) - (Number(np.played_at) || (Date.now() / 1000)));
+                currentRawUrl = fullUrl;
+
+                beginAudioSourceSwap();
+                audio.src = fullUrl;
+                audio.addEventListener('loadedmetadata', () => {
+                    try {
+                        if (seekOffset > 1 && audio.duration && seekOffset < audio.duration - 2) {
+                            audio.currentTime = seekOffset;
+                        }
+                    } catch (e) {}
+                }, { once: true });
+                audio.load();
+
+                if (autoPlay) {
+                    initWebAudio();
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                    audio.play().then(() => {
+                        setPlayerState('onair');
+                        startSpectrum();
+                        startRandomFMHeartbeat();
+                    }).catch(() => {
+                        setPlayerState('standby');
+                    });
+                } else {
+                    setPlayerState('standby');
+                }
+            } catch (err) {
+                console.warn('[RawRadio] load error:', err);
+                setPlayerState('standby');
+            } finally {
+                rawTrackLoading = false;
+            }
+        }
+
         // 选择频道
         function selectStation(id, autoPlay = true) {
             const station = stationList.find(s => s.id === id);
@@ -1359,6 +1467,40 @@
                 // 切到其他常规电台，停止漫游心跳并清理当前漫游直链
                 currentRandomUrl = '';
                 stopRandomFMHeartbeat(true);
+            }
+
+            if (station.rawFolder) {
+                const isSameStation = currentStationId === id;
+                currentStationId = id;
+                localStorage.setItem('radioStationId', id);
+                document.querySelectorAll('.station-item').forEach(el => el.classList.remove('active'));
+                const el = document.getElementById(`item-${id}`);
+                if (el) el.classList.add('active');
+
+                stopSilentWarmup();
+                clearPlayTimeout();
+                cancelRetries();
+                userPausedFlag = false;
+                if (!isSameStation) {
+                    applyStationPlaceholderUI(station);
+                    resetLyricsState();
+                    updateCoverProgress();
+                }
+                applyStationTheme(station);
+                if (!autoPlay) {
+                    setPlayerState('standby');
+                    beginAudioSourceSwap();
+                    audio.pause();
+                    startPolling(POLL_INTERVAL);
+                    return;
+                }
+                startPolling(1000);
+                if (!isSameStation || audio.paused) {
+                    resetLyricsState();
+                    setPlayerState('buffering');
+                    playRawStationTrack(true, station.id);
+                }
+                return;
             }
 
             // 频道级信息(歌名位/歌手位/封面/锁屏)只在真正切台时才写 ——
@@ -1449,6 +1591,13 @@
 
             if (audio.paused) {
                 const station = stationList.find(s => s.id === currentStationId);
+                if (station && station.rawFolder) {
+                    initWebAudio();
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                    setPlayerState('buffering');
+                    playRawStationTrack(true, station.id);
+                    return;
+                }
                 if (station) {
                     audio.src = getStreamUrl(station);
                     audio.load();
@@ -1474,6 +1623,7 @@
                 stopSilentWarmup(); // U4: 收尾进行中的无声预缓冲
                 clearPlayTimeout();
                 cancelRetries();       // V2: 用户暂停，取消自动重试
+                stopRandomFMHeartbeat(true);
                 userPausedFlag = true; // V2: 记录暂停意图
                 audio.pause();
                 // 暂停时立刻清除缓冲状态，恢复待机
@@ -1794,6 +1944,8 @@
             if (curSt && curSt.isRandomFM) {
                 console.log('🎵 漫游当前曲目播放完毕，正在切下一首...');
                 skipRandomTrack();
+            } else if (curSt && curSt.rawFolder) {
+                playRawStationTrack(true, curSt.id);
             }
         });
 

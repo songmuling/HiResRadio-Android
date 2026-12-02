@@ -66,7 +66,6 @@
                 }
             }
             stationList.forEach(s => {
-                if (!s.isRandomFM) return;
                 const c = randomFMCountsByStation[s.id] || 0;
                 const badge = document.getElementById(`badge-${s.id}`);
                 if (badge && badge.textContent !== String(c)) {
@@ -74,7 +73,7 @@
                 }
             });
             const curSt = stationList.find(s => s.id === currentStationId);
-            if (curSt && curSt.isRandomFM) {
+            if (curSt) {
                 const curCnt = randomFMCountsByStation[curSt.id] || 0;
                 const metricCurrent = document.getElementById('metric-current');
                 if (metricCurrent && metricCurrent.textContent !== String(curCnt)) {
@@ -94,15 +93,16 @@
 
         async function fetchRadioMetrics() {
             if (!currentStationId) return;
+            const activeStationObj = stationList.find(s => s.id === currentStationId);
 
             try {
-                // 并行拉取 AzuraCast 状态 与 随心漫游活跃听众池
-                const [npRes, rfmRes] = await Promise.allSettled([
-                    fetch(`${radioBaseUrl}/api/nowplaying`),
-                    fetch(`${radioBaseUrl}/api/random-heartbeat`)
-                ]);
+                const reqs = [fetch(`${radioBaseUrl}/api/random-heartbeat`, { cache: 'no-store' })];
+                if (activeStationObj && activeStationObj.rawFolder) {
+                    reqs.push(fetch(`${radioBaseUrl}/api/raw-nowplaying?id=${encodeURIComponent(activeStationObj.rawFolder)}&t=${Date.now()}`, { cache: 'no-store' }));
+                }
+                const [rfmRes, rawRes] = await Promise.allSettled(reqs);
 
-                if (rfmRes.status === 'fulfilled') {
+                if (rfmRes && rfmRes.status === 'fulfilled') {
                     try {
                         const rfmData = await rfmRes.value.json();
                         if (rfmData && typeof rfmData.count === 'number') {
@@ -110,124 +110,55 @@
                         }
                         if (rfmData && rfmData.counts && typeof rfmData.counts === 'object') {
                             randomFMCountsByStation = rfmData.counts;
-                        } else if (rfmData && typeof rfmData.count === 'number') {
-                            randomFMCountsByStation = { random_fm: rfmData.count };
                         }
                     } catch (e) {}
                 }
 
-                if (npRes.status !== 'fulfilled') return;
-                const data = await npRes.value.json();
-
-                const activeStationObj = stationList.find(s => s.id === currentStationId);
-                const isCurRandom = !!(activeStationObj && activeStationObj.isRandomFM);
-                let currentChannelListeners = isCurRandom ? (randomFMCountsByStation[currentStationId] || 0) : 0;
-                let azuraTotal = 0;
-
-                data.forEach(apiStation => {
-                    const listenersCount = apiStation.listeners.total;
-                    azuraTotal += listenersCount;
-                    const matchedStation = stationList.find(s => {
-                        if (s.isRandomFM) return false; // 漫游电台不参与 AzuraCast 频道匹配
-                        const apiListenUrl = apiStation.station.listen_url ? decodeURIComponent(apiStation.station.listen_url) : '';
-
-                        // 兼容获取该频道所有的水管地址
-                        const streamObj = s.streamPath || {};
-                        const paths = Object.values(streamObj).filter(p => !!p);
-
-                        // 只要 API 傳來的地址包含其中任何一個，就認定是這個頻道
-                        return paths.some(path => {
-                            const localPath = decodeURIComponent(path);
-                            return (localPath && apiListenUrl.includes(localPath)) || (path && path.includes(apiStation.station.shortcode));
-                        });
-                    });
-
-                    if (matchedStation) {
-                        // 1. 成功连线！给右侧列表徽章赋值 (P6: 值没变就不碰 DOM)
-                        const badgeEl = document.getElementById(`badge-${matchedStation.id}`);
-                        if (badgeEl && badgeEl.textContent !== String(listenersCount)) {
-                            badgeEl.textContent = listenersCount;
-                        }
-
-                        // 2. 如果这恰好是当前正在听的频道 (排除漫游电台)
-                        if (matchedStation.id === currentStationId && !isCurRandom) {
-                            currentChannelListeners = listenersCount;
-                            // T6: 喂给封面进度环与下一首悬浮条
-                            lastNowPlaying = apiStation.now_playing;
-                            lastPlayingNext = apiStation.playing_next || null;
-
-                            // 更新主屏幕的歌名和歌手 (P6: 歌没变就不重复写 DOM)
-                            const titleEl = document.getElementById('current-title');
-                            const artistEl = document.getElementById('current-artist');
-                            const songTitle = apiStation.now_playing.song.title;
-                            const songArtist = apiStation.now_playing.song.artist;
-
-                            if (titleEl.textContent !== songTitle) {
-                                titleEl.textContent = songTitle;
-                                // 鼠标悬停显示原生黑底白字气泡
-                                titleEl.title = songTitle;
-                            }
-
-                            if (artistEl.textContent !== songArtist) {
-                                artistEl.textContent = songArtist;
-                                artistEl.title = songArtist;
-                            }
-
-                            // 同步到系统锁屏 / 媒体中心 (Media Session)
-                            updateMediaSession({
-                                station: matchedStation,
-                                song: apiStation.now_playing.song
-                            });
-
-                            // T9: 换歌预判调度 —— 新歌出现时重置补拉计数,并按精确换歌时刻挂定时器;
-                            // 拉早/拉重由下游 song.id 去重兜底,零副作用
-                            const npSid = apiStation.now_playing.song.id;
-                            if (npSid !== lastScheduledSongId) {
-                                lastScheduledSongId = npSid;
-                                fetchOnSongChange.retries = 0;
-                            }
-                            scheduleSongChangeFetch(apiStation.now_playing);
-
-                            // L1: 喂给同步歌词引擎 (切歌检测 + played_at 时间基准)
-                            onNowPlayingForLyrics(apiStation.now_playing);
-
-                        }
+                stationList.forEach(s => {
+                    const cnt = randomFMCountsByStation[s.id] || 0;
+                    const badgeEl = document.getElementById(`badge-${s.id}`);
+                    if (badgeEl && badgeEl.textContent !== String(cnt)) {
+                        badgeEl.textContent = String(cnt);
                     }
                 });
 
-                lastKnownAzuraCastTotal = azuraTotal;
-                const globalTotalListeners = lastKnownAzuraCastTotal + latestRandomFMCount;
-
-                // 3. 点亮左上角的数据仪表盘 (P6: 值没变就不重复写)
-                document.getElementById('metrics-bar').style.display = 'flex';
+                const metricsBar = document.getElementById('metrics-bar');
+                if (metricsBar) metricsBar.style.display = 'flex';
                 const metricCurrent = document.getElementById('metric-current');
                 const metricTotal = document.getElementById('metric-total');
-                if (metricCurrent.textContent !== String(currentChannelListeners)) {
-                    metricCurrent.textContent = currentChannelListeners;
+                const curCnt = randomFMCountsByStation[currentStationId] || 0;
+                if (metricCurrent && metricCurrent.textContent !== String(curCnt)) {
+                    metricCurrent.textContent = curCnt;
                 }
-                if (metricTotal.textContent !== String(globalTotalListeners)) {
-                    metricTotal.textContent = globalTotalListeners;
+                if (metricTotal && metricTotal.textContent !== String(latestRandomFMCount)) {
+                    metricTotal.textContent = latestRandomFMCount;
                 }
+                if (typeof refreshVSStatus === 'function') refreshVSStatus();
 
-                // 4. 所有漫游类电台徽章状态 (与其他电台完全一致显示各自人数)
-                stationList.forEach(s => {
-                    if (!s.isRandomFM) return;
-                    const badge = document.getElementById(`badge-${s.id}`);
-                    if (badge) {
-                        const badgeText = String(randomFMCountsByStation[s.id] || 0);
-                        if (badge.textContent !== badgeText) {
-                            badge.textContent = badgeText;
+                if (rawRes && rawRes.status === 'fulfilled' && activeStationObj && activeStationObj.rawFolder) {
+                    try {
+                        const rawData = await rawRes.value.json();
+                        const np = rawData && rawData.now_playing;
+                        if (np && np.song) {
+                            lastNowPlaying = np;
+                            lastPlayingNext = rawData.playing_next || null;
+                            const titleEl = document.getElementById('current-title');
+                            const artistEl = document.getElementById('current-artist');
+                            if (titleEl && titleEl.textContent !== np.song.title) {
+                                titleEl.textContent = np.song.title;
+                                titleEl.title = np.song.title;
+                            }
+                            const artistTxt = `${activeStationObj.name} · ${np.song.artist || activeStationObj.artist}`;
+                            if (artistEl && artistEl.textContent !== artistTxt) {
+                                artistEl.textContent = artistTxt;
+                                artistEl.title = artistTxt;
+                            }
+                            updateMediaSession({ station: activeStationObj, song: np.song });
                         }
-                    }
-                });
-
-                // 5. 联动 VS Code 伪装皮肤底部状态栏
-                if (typeof refreshVSStatus === 'function') {
-                    refreshVSStatus();
+                    } catch (e) {}
                 }
-
             } catch (error) {
-                console.error("雷达连接失败，无法获取实时数据:", error);
+                console.log('Metrics polling error:', error);
             }
         }
 
