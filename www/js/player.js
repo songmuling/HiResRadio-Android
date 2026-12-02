@@ -1374,14 +1374,14 @@
                 beginAudioSourceSwap();
                 audio.src = fullUrl;
                 const initDur = Number(np.duration) || 0;
-                const validSeek = (seekOffset > 1 && (!initDur || seekOffset < initDur - 2)) ? seekOffset : 0;
+                const validSeek = (seekOffset > 4 && (!initDur || seekOffset < initDur - 3)) ? seekOffset : 0;
                 if (isNativeAudio) {
                     audio.pendingStartPos = validSeek;
                 } else {
                     audio.addEventListener('loadedmetadata', () => {
                         try {
                             const dur = audio.duration || initDur;
-                            if (validSeek > 1 && dur && validSeek < dur - 2) {
+                            if (validSeek > 4 && dur && validSeek < dur - 3) {
                                 audio.currentTime = validSeek;
                             }
                         } catch (e) {}
