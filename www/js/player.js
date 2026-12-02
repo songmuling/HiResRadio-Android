@@ -1361,7 +1361,7 @@
                 const titleEl = document.getElementById('current-title');
                 const artistEl = document.getElementById('current-artist');
                 if (titleEl) titleEl.innerText = song.title || reqStation.name;
-                if (artistEl) artistEl.innerText = `${reqStation.name} · ${song.artist || reqStation.artist}`;
+                if (artistEl) artistEl.innerText = song.artist || reqStation.artist;
 
                 lastNowPlaying = np;
                 lastPlayingNext = data.playing_next || null;

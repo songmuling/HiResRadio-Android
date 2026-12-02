@@ -148,7 +148,7 @@
                                 titleEl.textContent = np.song.title;
                                 titleEl.title = np.song.title;
                             }
-                            const artistTxt = `${activeStationObj.name} · ${np.song.artist || activeStationObj.artist}`;
+                            const artistTxt = np.song.artist || activeStationObj.artist;
                             if (artistEl && artistEl.textContent !== artistTxt) {
                                 artistEl.textContent = artistTxt;
                                 artistEl.title = artistTxt;
