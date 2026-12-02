@@ -346,7 +346,145 @@
         const RETRY_DELAY = 600;      // V2: 每次自动重试前的短暂停顿 (毫秒)
 
         // 获取 DOM 元素 (统一缓存引用，避免热点路径反复 getElementById)
-        const audio = document.getElementById('core-audio');
+        const nativeAudioPlugin = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeAudio) || null;
+        const isNativeAudio = !!nativeAudioPlugin;
+
+        function createNativeAudioFacade(plugin) {
+            const bus = document.createElement('div');
+            const state = {
+                src: '',
+                preparedSrc: '',
+                paused: true,
+                ended: false,
+                currentTime: 0,
+                duration: 0,
+                volume: 0.5,
+                muted: false
+            };
+
+            const emit = type => bus.dispatchEvent(new Event(type));
+
+            if (typeof plugin.addListener === 'function') {
+                plugin.addListener('stateChange', ev => {
+                    if (!ev) return;
+                    const s = ev.state;
+                    if (s === 'playing') {
+                        const wasPaused = state.paused;
+                        state.paused = false;
+                        state.ended = false;
+                        if (wasPaused) emit('play');
+                        emit('playing');
+                    } else if (s === 'waiting') {
+                        emit('waiting');
+                    } else if (s === 'paused') {
+                        if (!state.paused) {
+                            state.paused = true;
+                            emit('pause');
+                        }
+                    } else if (s === 'ended') {
+                        state.paused = true;
+                        state.ended = true;
+                        emit('ended');
+                    }
+                });
+
+                plugin.addListener('timeUpdate', ev => {
+                    if (!ev) return;
+                    state.currentTime = Number(ev.currentTime) || 0;
+                    state.duration = Number(ev.duration) || 0;
+                    emit('timeupdate');
+                });
+
+                plugin.addListener('playbackError', () => {
+                    state.paused = true;
+                    emit('error');
+                });
+
+                plugin.addListener('remoteAction', ev => {
+                    const act = ev && ev.action;
+                    if (act === 'next') {
+                        const cur = (typeof stationList !== 'undefined' && typeof currentStationId !== 'undefined')
+                            ? stationList.find(s => s.id === currentStationId) : null;
+                        if (cur && cur.isRandomFM && typeof skipRandomTrack === 'function') {
+                            skipRandomTrack();
+                        } else if (typeof switchStationRelative === 'function') {
+                            switchStationRelative(1);
+                        }
+                    } else if (act === 'prev' && typeof switchStationRelative === 'function') {
+                        switchStationRelative(-1);
+                    }
+                });
+            }
+
+            return {
+                get src() { return state.src; },
+                set src(v) {
+                    state.src = v ? String(v) : '';
+                    state.preparedSrc = '';
+                    state.currentTime = 0;
+                    state.duration = 0;
+                    state.ended = false;
+                },
+                get paused() { return state.paused; },
+                get ended() { return state.ended; },
+                get currentTime() { return state.currentTime; },
+                set currentTime(v) { state.currentTime = Number(v) || 0; },
+                get duration() { return state.duration; },
+                get volume() { return state.volume; },
+                set volume(v) {
+                    state.volume = Math.max(0, Math.min(1, Number(v) || 0));
+                    plugin.setVolume({ volume: state.muted ? 0 : state.volume }).catch(() => {});
+                },
+                get muted() { return state.muted; },
+                set muted(v) {
+                    state.muted = !!v;
+                    plugin.setVolume({ volume: state.muted ? 0 : state.volume }).catch(() => {});
+                },
+                load() {},
+                removeAttribute(attr) {
+                    if (attr === 'src') {
+                        state.src = '';
+                        state.preparedSrc = '';
+                        state.paused = true;
+                        state.currentTime = 0;
+                        state.duration = 0;
+                        plugin.stop().catch(() => {});
+                    }
+                },
+                play() {
+                    if (!state.src) return Promise.reject(new Error('No audio src'));
+                    state.paused = false;
+                    state.ended = false;
+                    emit('play');
+                    if (state.preparedSrc === state.src) {
+                        return plugin.resume();
+                    }
+                    state.preparedSrc = state.src;
+                    const titleEl = document.getElementById('current-title');
+                    const artistEl = document.getElementById('current-artist');
+                    const cur = (typeof stationList !== 'undefined' && typeof currentStationId !== 'undefined')
+                        ? stationList.find(s => s.id === currentStationId) : null;
+                    return plugin.playUrl({
+                        url: state.src,
+                        title: (titleEl && titleEl.innerText) || (cur && cur.name) || 'Hi-Res Radio',
+                        artist: (artistEl && artistEl.innerText) || (cur && cur.artist) || '',
+                        artworkUrl: (typeof currentDisplayArt !== 'undefined' && currentDisplayArt) || (cur && cur.coverUrl) || '',
+                        autoPlay: true
+                    });
+                },
+                pause() {
+                    const wasPlaying = !state.paused;
+                    state.paused = true;
+                    if (wasPlaying) emit('pause');
+                    return plugin.pause().catch(() => {});
+                },
+                addEventListener(type, fn, opts) {
+                    bus.addEventListener(type, fn, opts);
+                }
+            };
+        }
+
+        const audio = isNativeAudio ? createNativeAudioFacade(nativeAudioPlugin) : document.getElementById('core-audio');
         const deck = document.getElementById('deck');
         const listContainer = document.getElementById('station-list-container');
         const iconPlay = document.getElementById('icon-play');
@@ -708,6 +846,13 @@
         }
 
         function applyEqSettings() {
+            if (isNativeAudio && nativeAudioPlugin) {
+                nativeAudioPlugin.setEq({
+                    enabled: !!eqState.enabled,
+                    gains: eqState.gains
+                }).catch(() => {});
+                return;
+            }
             if (!isAudioCtxInitialized || !audioCtx || eqBandNodes.length !== 5) return;
             const now = audioCtx.currentTime;
             if (eqState.enabled) {
@@ -750,13 +895,12 @@
             eqState.enabled = !!enabled;
             saveEqState();
             updateEqUI();
-            if (eqState.enabled && !isAudioCtxInitialized && audio && !audio.paused) {
+            if (isNativeAudio) {
+                applyEqSettings();
+            } else if (eqState.enabled && !isAudioCtxInitialized && audio && !audio.paused) {
                 initWebAudio();
             } else {
                 applyEqSettings();
-            }
-            if (eqState.enabled && typeof showToast === 'function') {
-                showToast('🎛️ 已开启均衡器 (EQ)');
             }
         }
 
@@ -771,7 +915,9 @@
             if (!eqState.enabled) eqState.enabled = true;
             saveEqState();
             updateEqUI();
-            if (!isAudioCtxInitialized && audio && !audio.paused) {
+            if (isNativeAudio) {
+                applyEqSettings();
+            } else if (!isAudioCtxInitialized && audio && !audio.paused) {
                 initWebAudio();
             } else {
                 applyEqSettings();
@@ -785,7 +931,9 @@
             if (!eqState.enabled) eqState.enabled = true;
             saveEqState();
             updateEqUI();
-            if (!isAudioCtxInitialized && audio && !audio.paused) {
+            if (isNativeAudio) {
+                applyEqSettings();
+            } else if (!isAudioCtxInitialized && audio && !audio.paused) {
                 initWebAudio();
             } else {
                 applyEqSettings();
@@ -798,7 +946,9 @@
             if (!eqState.enabled) eqState.enabled = true;
             saveEqState();
             updateEqUI();
-            if (!isAudioCtxInitialized && audio && !audio.paused) {
+            if (isNativeAudio) {
+                applyEqSettings();
+            } else if (!isAudioCtxInitialized && audio && !audio.paused) {
                 initWebAudio();
             } else {
                 applyEqSettings();
@@ -839,6 +989,7 @@
         }
 
         function initWebAudio() {
+            if (isNativeAudio) return;
             // 仅在开启 EQ 或桌面端需要绘制频谱时才接入 AudioContext；否则保持 100% 原生直通
             const needSpectrum = !isTouchDevice && !vsSkinActive();
             if (!eqState.enabled && !needSpectrum) return;
@@ -1071,6 +1222,7 @@
             // 恢复保存的音量
             audio.volume = savedVolume;
             updateEqUI();
+            if (isNativeAudio) applyEqSettings();
             renderStationList();
 
             // 恢复上次收听的频道，若无则选中第一个

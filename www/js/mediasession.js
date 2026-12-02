@@ -45,6 +45,13 @@
             } catch (e) {
                 console.error('媒体会话元数据更新失败:', e);
             }
+            if (typeof isNativeAudio !== 'undefined' && isNativeAudio && typeof nativeAudioPlugin !== 'undefined' && nativeAudioPlugin) {
+                nativeAudioPlugin.setMetadata({
+                    title,
+                    artist: lockscreenLyric ? `${artist} · ${lockscreenLyric}` : artist,
+                    artworkUrl: coverUrl
+                }).catch(() => {});
+            }
             syncMediaSessionState();
         }
 
