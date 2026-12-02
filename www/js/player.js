@@ -1420,6 +1420,7 @@
         function selectStation(id, autoPlay = true) {
             const station = stationList.find(s => s.id === id);
             if (!station) return;
+            if (currentStationId === id && autoPlay && !audio.paused) return;
 
             const toastContainer = document.getElementById('toast-container');
             if (toastContainer) {
