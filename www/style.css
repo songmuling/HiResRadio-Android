@@ -171,14 +171,39 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .status-bar > div:first-child {
+        .status-bar > div:first-child,
+        .metrics-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 4px 10px;
+            gap: 7px;
+            padding: 4px 11px;
             border-radius: 999px;
             background: rgba(7, 8, 11, 0.55);
             border: 1px solid var(--border-hairline);
+            white-space: nowrap;
+        }
+
+        .metrics-pill {
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            color: var(--text-sub);
+        }
+
+        .metrics-pill b {
+            font-family: var(--font-mono);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .metrics-icon {
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .metrics-sep {
+            opacity: 0.45;
         }
 
         .status-dot {

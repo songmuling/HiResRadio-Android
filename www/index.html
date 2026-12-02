@@ -33,11 +33,14 @@
                         <span class="status-text" id="status-text">READY</span>
                         <span class="micro-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                     </div>
-                    <div id="metrics-bar" style="display: flex; gap: 15px; font-size: 12px; color: var(--text-sub);">
-                        <div>🎧 当前频道: <span id="metric-current"
-                                style="color: var(--accent); font-weight: bold;">--</span></div>
-                        <div>🎧 所有频道: <span id="metric-total" style="color: var(--accent); font-weight: bold;">--</span>
-                        </div>
+                    <div id="metrics-bar" class="metrics-pill">
+                        <svg class="metrics-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                        </svg>
+                        <span>本台 <b id="metric-current">--</b></span>
+                        <span class="metrics-sep">·</span>
+                        <span>全站 <b id="metric-total">--</b></span>
                     </div>
                 </div>
                 <div class="now-playing">
