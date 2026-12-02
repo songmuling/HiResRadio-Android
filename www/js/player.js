@@ -364,6 +364,7 @@
                 ended: false,
                 currentTime: 0,
                 pendingStartPos: 0,
+                readyState: 0,
                 duration: 0,
                 volume: 0.5,
                 muted: false
@@ -379,6 +380,7 @@
                         const wasPaused = state.paused;
                         state.paused = false;
                         state.ended = false;
+                        state.readyState = 4;
                         if (wasPaused) emit('play');
                         emit('playing');
                         if (state.preparedSrc && state.metaEmittedForSrc !== state.preparedSrc) {
@@ -391,6 +393,7 @@
                             }).catch(() => {});
                         }
                     } else if (s === 'waiting') {
+                        state.readyState = 2;
                         emit('waiting');
                     } else if (s === 'paused') {
                         if (!state.paused) {
@@ -439,6 +442,7 @@
                     state.preparedSrc = '';
                     state.currentTime = 0;
                     state.pendingStartPos = 0;
+                    state.readyState = 0;
                     state.duration = 0;
                     state.ended = false;
                 },
@@ -452,6 +456,7 @@
                     state.currentTime = sec;
                     plugin.seekTo({ position: sec }).catch(() => {});
                 },
+                get readyState() { return state.readyState; },
                 get duration() { return state.duration; },
                 get volume() { return state.volume; },
                 set volume(v) {
@@ -471,6 +476,7 @@
                         state.paused = true;
                         state.currentTime = 0;
                     state.pendingStartPos = 0;
+                    state.readyState = 0;
                         state.duration = 0;
                         plugin.stop().catch(() => {});
                     }
@@ -622,8 +628,8 @@
         function scheduleStallTimeout() {
             clearStallTimeout();
             const curSt = stationList.find(s => s.id === currentStationId);
-            // 漫游播放网易云静态 CDN 文件（如几十 MB 的 Hi-Res FLAC），给浏览器原生缓冲留足 15s 宽容窗口
-            const waitMs = (curSt && curSt.isRandomFM) ? 15000 : STALL_TIMEOUT;
+            // 静态直链文件（数十 MB 的 Hi-Res FLAC/M4A）给予 15s 缓冲宽容窗口，避免 Range 定位超过 2s 被误杀重试
+            const waitMs = (curSt && (curSt.isRandomFM || curSt.rawFolder)) ? 15000 : STALL_TIMEOUT;
             stallTimeoutTimer = setTimeout(() => {
                 stallTimeoutTimer = null;
                 // 兜底防护：此刻若实际已恢复（readyState 有足够数据），则不打扰
