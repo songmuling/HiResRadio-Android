@@ -631,7 +631,63 @@
         // ==========================================
         let audioCtx, analyser, dataArray, canvasCtx, canvasEl;
         let warmupGainNode = null;  // U4: 无声预缓冲的静音闸门 (GainNode)
+        let eqLowNode = null, eqMidNode = null, eqHighNode = null, dspCompNode = null;
         let isAudioCtxInitialized = false;
+        const AUDIO_DSP_MODES = ['direct', 'vinyl', 'standard'];
+        const AUDIO_DSP_LABELS = { direct: '原声直通', vinyl: '黑胶暖声', standard: '标准监听' };
+        let audioDspMode = localStorage.getItem('radioAudioDspMode')
+            || ((window.matchMedia && window.matchMedia('(max-width: 768px)').matches) ? 'direct' : 'vinyl');
+        if (!AUDIO_DSP_MODES.includes(audioDspMode)) audioDspMode = 'direct';
+
+        function updateAudioDspBadgeUI() {
+            const el = document.getElementById('audio-dsp-badge');
+            if (!el) return;
+            el.textContent = AUDIO_DSP_LABELS[audioDspMode] || '原声直通';
+            el.classList.remove('dsp-direct', 'dsp-vinyl', 'dsp-standard');
+            el.classList.add(`dsp-${audioDspMode}`);
+        }
+
+        function applyAudioDspSettings() {
+            if (!isAudioCtxInitialized || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            if (audioDspMode === 'vinyl') {
+                if (eqLowNode) eqLowNode.gain.setTargetAtTime(3.2, now, 0.03);
+                if (eqMidNode) eqMidNode.gain.setTargetAtTime(-1.2, now, 0.03);
+                if (eqHighNode) eqHighNode.gain.setTargetAtTime(2.4, now, 0.03);
+            } else {
+                if (eqLowNode) eqLowNode.gain.setTargetAtTime(0, now, 0.03);
+                if (eqMidNode) eqMidNode.gain.setTargetAtTime(0, now, 0.03);
+                if (eqHighNode) eqHighNode.gain.setTargetAtTime(0, now, 0.03);
+            }
+        }
+
+        function cycleAudioDspMode() {
+            const idx = AUDIO_DSP_MODES.indexOf(audioDspMode);
+            const next = AUDIO_DSP_MODES[(idx + 1) % AUDIO_DSP_MODES.length];
+            const prev = audioDspMode;
+            audioDspMode = next;
+            localStorage.setItem('radioAudioDspMode', next);
+            updateAudioDspBadgeUI();
+
+            if (next === 'direct') {
+                applyAudioDspSettings();
+                if (typeof showToast === 'function') {
+                    showToast(isAudioCtxInitialized
+                        ? '🎧 已切换原声直通（重进页面生效完全免重采样）'
+                        : '🎧 已开启原声直通（免 Web Audio 重采样）');
+                }
+                return;
+            }
+
+            if (!isAudioCtxInitialized && audio && !audio.paused) {
+                initWebAudio();
+            } else {
+                applyAudioDspSettings();
+            }
+            if (prev !== next && typeof showToast === 'function') {
+                showToast(next === 'vinyl' ? '📻 已开启黑胶暖声 EQ' : '🎛️ 已切换标准监听');
+            }
+        }
 
         // T3: 画布 DPR —— 桌面封顶 2;触屏设备(手机)降到 1.5 省像素填充,
         // 频谱是 opacity 0.3 的氛围背景,肉眼无差,发热立竿见影
@@ -658,23 +714,51 @@
         }
 
         function initWebAudio() {
+            // 原声直通模式下跳过 Web Audio 劫持，避免 48kHz 重采样与额外缓冲损耗
+            if (audioDspMode === 'direct') return;
             // 确保只初始化一次
             if (isAudioCtxInitialized) return;
 
             try {
-                // 1. 启动引擎
+                // 1. 启动引擎 (playback 模式增大音频缓冲，避免高码率 FLAC 微卡顿)
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContext();
+                audioCtx = new AudioContext({ latencyHint: 'playback' });
                 analyser = audioCtx.createAnalyser();
 
-                // 2. 管道连接：Audio -> Analyser -> 静音闸门(Gain) -> 喇叭(Destination)
-                // U4: 中间的 GainNode 是无声预缓冲的静音闸门，静音时不阻塞频谱数据通道
+                // 2. 管道连接：Audio -> Analyser -> 3段黑胶EQ -> 软限幅防爆音 -> 静音闸门 -> 喇叭
                 const source = audioCtx.createMediaElementSource(audio);
-                source.connect(analyser);
+                eqLowNode = audioCtx.createBiquadFilter();
+                eqLowNode.type = 'lowshelf';
+                eqLowNode.frequency.value = 85;
+
+                eqMidNode = audioCtx.createBiquadFilter();
+                eqMidNode.type = 'peaking';
+                eqMidNode.frequency.value = 420;
+                eqMidNode.Q.value = 1.0;
+
+                eqHighNode = audioCtx.createBiquadFilter();
+                eqHighNode.type = 'highshelf';
+                eqHighNode.frequency.value = 10500;
+
+                dspCompNode = audioCtx.createDynamicsCompressor();
+                dspCompNode.threshold.value = -2;
+                dspCompNode.knee.value = 6;
+                dspCompNode.ratio.value = 4;
+                dspCompNode.attack.value = 0.005;
+                dspCompNode.release.value = 0.12;
+
                 warmupGainNode = audioCtx.createGain();
                 warmupGainNode.gain.value = 1;
-                analyser.connect(warmupGainNode);
+
+                source.connect(analyser);
+                analyser.connect(eqLowNode);
+                eqLowNode.connect(eqMidNode);
+                eqMidNode.connect(eqHighNode);
+                eqHighNode.connect(dspCompNode);
+                dspCompNode.connect(warmupGainNode);
                 warmupGainNode.connect(audioCtx.destination);
+
+                applyAudioDspSettings();
 
                 // 3. 配置引擎参数 (FFT: 256 是性能与视觉的黄金分割点)
                 analyser.fftSize = 256;
@@ -841,6 +925,7 @@
         function init() {
             // 恢复保存的音量
             audio.volume = savedVolume;
+            updateAudioDspBadgeUI();
             renderStationList();
 
             // 恢复上次收听的频道，若无则选中第一个
