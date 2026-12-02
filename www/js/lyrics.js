@@ -399,7 +399,7 @@
             const _curSt = (typeof stationList !== 'undefined' && typeof currentStationId !== 'undefined')
                 ? stationList.find(s => s.id === currentStationId)
                 : null;
-            const pos = (_curSt && _curSt.isRandomFM)
+            const pos = (_curSt && (_curSt.isRandomFM || _curSt.rawFolder))
                 ? (audio.currentTime - getLyricsLag())
                 : ((lyricsNowSec() - lyricsSong.playedAt) - getLyricsLag());
             const lines = lyricsData.lines;

@@ -1323,6 +1323,21 @@
         // ==========================================
         let rawTrackLoading = false;
         let currentRawUrl = '';
+        let preloadedNextRawUrl = '';
+
+        function maybePreloadNextRawTrack() {
+            const curSt = stationList.find(s => s.id === currentStationId);
+            if (!curSt || !curSt.rawFolder || !lastPlayingNext || !lastPlayingNext.url) return;
+            if (!audio.duration || !isFinite(audio.duration) || audio.duration <= 15) return;
+            const rem = audio.duration - audio.currentTime;
+            if (rem > 0 && rem <= 8) {
+                const nextFullUrl = `${radioBaseUrl}${lastPlayingNext.url}`;
+                if (preloadedNextRawUrl !== nextFullUrl) {
+                    preloadedNextRawUrl = nextFullUrl;
+                    fetch(nextFullUrl, { headers: { Range: 'bytes=0-524287' } }).catch(() => {});
+                }
+            }
+        }
 
         async function playRawStationTrack(autoPlay = true, targetStationId = null) {
             const reqStationId = targetStationId || currentStationId;
@@ -1359,13 +1374,14 @@
                     badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
                 }
 
-                if (typeof fetchSyncedLyrics === 'function') {
-                    fetchSyncedLyrics(song.title || '', song.artist || reqStation.artist, reqStation.id);
+                if (typeof onNowPlayingForLyrics === 'function') {
+                    onNowPlayingForLyrics(np);
                 }
 
                 const fullUrl = `${radioBaseUrl}${np.url}`;
                 const seekOffset = Math.max(0, (Date.now() / 1000) - (Number(np.played_at) || (Date.now() / 1000)));
                 currentRawUrl = fullUrl;
+                preloadedNextRawUrl = '';
 
                 beginAudioSourceSwap();
                 audio.src = fullUrl;
@@ -1939,6 +1955,10 @@
         });
 
         // 随心漫游播放结束自动切下一首
+        audio.addEventListener('timeupdate', () => {
+            maybePreloadNextRawTrack();
+        });
+
         audio.addEventListener('ended', () => {
             const curSt = stationList.find(s => s.id === currentStationId);
             if (curSt && curSt.isRandomFM) {

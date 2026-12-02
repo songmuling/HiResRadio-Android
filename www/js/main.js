@@ -154,6 +154,9 @@
                                 artistEl.title = artistTxt;
                             }
                             updateMediaSession({ station: activeStationObj, song: np.song });
+                            if (typeof onNowPlayingForLyrics === 'function') {
+                                onNowPlayingForLyrics(np);
+                            }
                         }
                     } catch (e) {}
                 }
