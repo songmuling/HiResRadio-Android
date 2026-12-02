@@ -27,20 +27,50 @@
         <div class="deck-left" style="position: relative; z-index: 1;">
             <canvas id="spectrum-canvas" class="holo-spectrum"></canvas>
             <div>
-                <div class="status-bar" style="justify-content: space-between; width: 100%;">
+                <div class="status-bar" style="justify-content: space-between; width: 100%; position: relative; z-index: 30;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <div class="status-dot"></div>
                         <span class="status-text" id="status-text">READY</span>
                         <span class="micro-eq" aria-hidden="true"><i></i><i></i><i></i></span>
                     </div>
-                    <div id="metrics-bar" class="metrics-pill">
-                        <svg class="metrics-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-                            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-                        </svg>
-                        <span>本台 <b id="metric-current">--</b></span>
-                        <span class="metrics-sep">·</span>
-                        <span>全站 <b id="metric-total">--</b></span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div id="metrics-bar" class="metrics-pill">
+                            <svg class="metrics-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                                <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                            </svg>
+                            <span>本台 <b id="metric-current">--</b></span>
+                            <span class="metrics-sep">·</span>
+                            <span>全站 <b id="metric-total">--</b></span>
+                        </div>
+                        <button type="button" class="top-icon-btn" onclick="toggleCommentsModal(event)" title="留言板" aria-label="留言板">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </button>
+                        <div class="route-picker-wrap" id="route-picker-wrap">
+                            <button type="button" class="top-icon-btn" id="route-toggle" onclick="toggleRouteMenu(event)" title="线路与更新" aria-label="线路与更新">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                <span id="route-current-label" style="display:none;">阿里 ESA</span>
+                            </button>
+                            <div class="route-menu" id="route-menu" onclick="event.stopPropagation()">
+                                <button type="button" class="route-opt" data-route="esa" onclick="setRouteMode('esa')">
+                                    <span>阿里 ESA</span>
+                                    <span class="route-ms" id="route-ms-esa">测速中</span>
+                                </button>
+                                <button type="button" class="route-opt" data-route="direct" onclick="setRouteMode('direct')">
+                                    <span>韩国直连</span>
+                                    <span class="route-ms" id="route-ms-direct">测速中</span>
+                                </button>
+                                <button type="button" class="route-opt" data-route="cf" onclick="setRouteMode('cf')">
+                                    <span>CF CDN</span>
+                                    <span class="route-ms" id="route-ms-cf">测速中</span>
+                                </button>
+                                <div class="route-menu-divider"></div>
+                                <button type="button" class="route-opt" id="app-update-btn" onclick="checkAppUpdate(true)">
+                                    <span>检查更新</span>
+                                    <span class="route-ms" id="app-version-label">v1.0.0</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="now-playing">
@@ -134,40 +164,6 @@
             </div>
             <div id="spatial-lyrics-slot" class="spatial-lyrics-slot" style="display:none;"></div>
         </div>
-    </div>
-    <div class="footer-contact">
-        <span class="footer-item" onclick="toggleCommentsModal(event)">
-            <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-            <span class="footer-text">留言板</span>
-        </span>
-
-        <span class="separator">|</span>
-
-        <span class="route-picker-wrap" id="route-picker-wrap">
-            <span class="footer-item" id="route-toggle" onclick="toggleRouteMenu(event)">
-                <span class="footer-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
-                <span class="footer-text" id="route-current-label">阿里 ESA</span>
-            </span>
-            <div class="route-menu" id="route-menu" onclick="event.stopPropagation()">
-                <button type="button" class="route-opt" data-route="esa" onclick="setRouteMode('esa')">
-                    <span>阿里 ESA</span>
-                    <span class="route-ms" id="route-ms-esa">测速中</span>
-                </button>
-                <button type="button" class="route-opt" data-route="direct" onclick="setRouteMode('direct')">
-                    <span>韩国直连</span>
-                    <span class="route-ms" id="route-ms-direct">测速中</span>
-                </button>
-                <button type="button" class="route-opt" data-route="cf" onclick="setRouteMode('cf')">
-                    <span>CF CDN</span>
-                    <span class="route-ms" id="route-ms-cf">测速中</span>
-                </button>
-                <div class="route-menu-divider"></div>
-                <button type="button" class="route-opt" id="app-update-btn" onclick="checkAppUpdate(true)">
-                    <span>检查更新</span>
-                    <span class="route-ms" id="app-version-label">v1.0.0</span>
-                </button>
-            </div>
-        </span>
     </div>
 
     <div id="eq-modal" class="comments-modal-overlay" onclick="closeEqModal(event)">
