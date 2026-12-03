@@ -478,6 +478,7 @@
             if (!np || !np.song || !np.played_at) return;
             const id = np.song.id || (`${np.song.artist}|${np.song.title}`);
             if (lyricsSong && lyricsSong.id === id) return; // 同一首歌,不动
+            if (typeof resetToStationCover === 'function') resetToStationCover();
 
             lyricsSong = {
                 id: id,

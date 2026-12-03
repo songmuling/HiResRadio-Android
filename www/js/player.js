@@ -532,6 +532,21 @@
         let currentDisplayArt = '';   // T7: 当前主面板/锁屏正在展示的封面 URL
         let artReqGen = 0;            // T7: 换图请求代数(切歌后丢弃迟到的预载)
 
+        // T7: 切歌时先回到频道默认封面，新歌图到达再替换
+        function resetToStationCover() {
+            const st = stationList.find(s => s.id === currentStationId);
+            if (st && st.isRandomFM) return;
+            songArtSongId = null;
+            currentDisplayArt = '';
+            artReqGen++;
+            const cover = document.getElementById('current-cover');
+            if (cover && st && st.coverUrl) {
+                cover.style.backgroundImage = `url('${st.coverUrl}')`;
+                cover.style.opacity = '1';
+            }
+            try { updateLyricsBg(); } catch (e) {}
+        }
+
         // T7: 主面板/锁屏封面跟随歌曲(网易云专辑图,歌词链路顺带取得) —— 预载成功后淡入,失败保留频道封面
         function setSongArt(artUrl, songId) {
             if (!artUrl || songId === songArtSongId) return;
