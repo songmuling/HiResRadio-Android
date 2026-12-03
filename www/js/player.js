@@ -568,7 +568,7 @@
                 if (msInputs.station) { try { applyMediaMetadata(); } catch (e) { /* 忽略 */ } }
                 try { updateLyricsBg(); } catch (e) { /* 弹窗背景联动,失败不影响 */ } // T7
             };
-            img.onerror = () => { /* 预载失败,保留频道封面 */ };
+            img.onerror = () => { if (gen === artReqGen) resetToStationCover(); };
             img.src = abs;
         }
         let lastPlayingNext = null;   // T6: 下一首预告(playing_next)

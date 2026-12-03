@@ -156,18 +156,24 @@
             if (cached) {
                 applyLyricsData(cached);
                 if (cached.art) setSongArt(cached.art, song.id); // T7: 缓存的专辑图
+                else if (typeof resetToStationCover === 'function') resetToStationCover();
                 return;
             }
 
             // 3) 无缓存:网易云优先(曲库元数据天然对齐,命中率最高) → LRCLIB 兜底
             //    网易云只回滚动 LRC;LRCLIB 可能回滚动或纯文本
-            if (!song.title || !song.artist) { applyLyricsData({ kind: 'none' }); return; }
+            if (!song.title || !song.artist) {
+                applyLyricsData({ kind: 'none' });
+                if (typeof resetToStationCover === 'function') resetToStationCover();
+                return;
+            }
             applyLyricsData({ kind: 'loading' });
 
             let data = await fetchLyricsFromNetease(song);
             if (gen !== lyricsFetchGen) return;
             const neteaseArt = data && data.art;
             if (neteaseArt) setSongArt(neteaseArt, song.id); // T7: 网易云专辑图即时上封面
+            else if (typeof resetToStationCover === 'function') resetToStationCover();
             if (!data) {
                 data = lrclibRecToData(await fetchLyricsFromLrclib(song));
                 if (gen !== lyricsFetchGen) return;
@@ -478,7 +484,6 @@
             if (!np || !np.song || !np.played_at) return;
             const id = np.song.id || (`${np.song.artist}|${np.song.title}`);
             if (lyricsSong && lyricsSong.id === id) return; // 同一首歌,不动
-            if (typeof resetToStationCover === 'function') resetToStationCover();
 
             lyricsSong = {
                 id: id,
