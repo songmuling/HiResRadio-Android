@@ -282,7 +282,7 @@
                 source: location.pathname.startsWith('/dev') ? 'dev' : 'pro',
                 song: songName,
                 artist: artistName,
-                referer: window.location.href
+                referer: (typeof getRouteBase === 'function' ? getRouteBase() : window.radioBaseUrl) || window.location.href
             };
 
             if (action === 'disconnect') {
