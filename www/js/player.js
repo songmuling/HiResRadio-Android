@@ -1356,12 +1356,17 @@
 
             rawTrackLoading = true;
             try {
+                const reqT0 = Date.now();
                 const res = await fetch(`${radioBaseUrl}/api/raw-nowplaying?id=${encodeURIComponent(reqStation.rawFolder)}&t=${Date.now()}`, {
                     cache: 'no-store',
                     signal: AbortSignal.timeout(8000)
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
+                const reqT1 = Date.now();
+                if (data && data.server_time && typeof lyricsUpdateClockFromServer === 'function') {
+                    lyricsUpdateClockFromServer(data.server_time, reqT0, reqT1);
+                }
                 if (currentStationId !== reqStationId) return;
 
                 const np = data && data.now_playing;
@@ -1391,7 +1396,8 @@
                 }
 
                 const fullUrl = `${radioBaseUrl}${np.url}`;
-                const seekOffset = Math.max(0, (Date.now() / 1000) - (Number(np.played_at) || (Date.now() / 1000)));
+                const srvNow = Number(data && data.server_time) || (Date.now() / 1000);
+                const seekOffset = Math.max(0, srvNow - (Number(np.played_at) || srvNow));
                 currentRawUrl = fullUrl;
                 preloadedNextRawUrl = '';
 

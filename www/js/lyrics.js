@@ -31,18 +31,12 @@
         let lyricsFetchGen = 0;     // 慢请求代数:切歌/切台后丢弃迟到的旧响应
         let lyricsServerSkewMs = 0; // 本地时钟 - 服务器时钟
 
-        // played_at 是服务器时间,先拉 /api/time 校准本机时钟偏移(拿不到就用本地时钟)
-        async function lyricsSyncClock() {
-            try {
-                const t0 = Date.now();
-                const res = await fetch(`${radioBaseUrl}/api/time`, { signal: AbortSignal.timeout(5000) });
-                const t1 = Date.now();
-                // /api/time 返回 {"timestamp":1789008521,...} 对象,兼容老版本返回纯数字
-                const body = await res.text();
-                let serverSec = NaN;
-                try { serverSec = parseFloat(JSON.parse(body).timestamp); } catch (e) { serverSec = parseFloat(body); }
-                if (!isNaN(serverSec)) lyricsServerSkewMs = (t0 + t1) / 2 - serverSec * 1000;
-            } catch (e) { /* 时钟校准失败不影响歌词,只是同步精度略降 */ }
+        // 用 /api/raw-nowplaying 自带的 server_time 校准本机时钟偏移，无需额外请求 /api/time
+        function lyricsUpdateClockFromServer(serverTimeSec, t0, t1) {
+            const s = Number(serverTimeSec);
+            if (!isFinite(s) || s <= 0) return;
+            const localMid = (t0 && t1) ? (t0 + t1) / 2 : Date.now();
+            lyricsServerSkewMs = localMid - s * 1000;
         }
         function lyricsNowSec() { return (Date.now() - lyricsServerSkewMs) / 1000; }
 
@@ -516,8 +510,7 @@
             if (lyricsModalOpen()) buildLyricsPanel();
         }
 
-        // L1 启动:时钟校准一次 + 常驻渲染循环(无歌词时只做一次字符串比较,零开销)
-        lyricsSyncClock();
+        // L1 启动:常驻渲染循环(时钟由 /api/raw-nowplaying 的 server_time 自动校准)
         let lyricsTickTimer = setInterval(renderLyricsTick, 250);
         updateLyricsHeader();
 

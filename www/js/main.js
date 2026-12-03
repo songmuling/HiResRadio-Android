@@ -96,6 +96,7 @@
             const activeStationObj = stationList.find(s => s.id === currentStationId);
 
             try {
+                const rawReqT0 = Date.now();
                 const reqs = [fetch(`${radioBaseUrl}/api/random-heartbeat`, { cache: 'no-store' })];
                 if (activeStationObj && activeStationObj.rawFolder) {
                     reqs.push(fetch(`${radioBaseUrl}/api/raw-nowplaying?id=${encodeURIComponent(activeStationObj.rawFolder)}&t=${Date.now()}`, { cache: 'no-store' }));
@@ -138,6 +139,10 @@
                 if (rawRes && rawRes.status === 'fulfilled' && activeStationObj && activeStationObj.rawFolder) {
                     try {
                         const rawData = await rawRes.value.json();
+                        const rawReqT1 = Date.now();
+                        if (rawData && rawData.server_time && typeof lyricsUpdateClockFromServer === 'function') {
+                            lyricsUpdateClockFromServer(rawData.server_time, rawReqT0, rawReqT1);
+                        }
                         const np = rawData && rawData.now_playing;
                         if (np && np.song) {
                             lastNowPlaying = np;
