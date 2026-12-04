@@ -433,6 +433,20 @@
                         switchStationRelative(-1);
                     }
                 });
+
+                plugin.addListener('trackTransition', ev => {
+                    const nextUrl = (ev && ev.url) ? String(ev.url) : '';
+                    if (nextUrl) {
+                        state.src = nextUrl;
+                        state.preparedSrc = nextUrl;
+                        state.metaEmittedForSrc = nextUrl;
+                        state.currentTime = 0;
+                        state.duration = 0;
+                        state.ended = false;
+                        state.readyState = 4;
+                    }
+                    emit('tracktransition', { url: nextUrl });
+                });
             }
 
             return {
@@ -1334,17 +1348,73 @@
         let rawTrackLoading = false;
         let currentRawUrl = '';
         let preloadedNextRawUrl = '';
+        let queuedNextRawData = null;
+        let rawPreloadAudio = null;
+
+        function applyRawTransitionUI(curSt, nx, nextFullUrl) {
+            if (!curSt || !nx || !nx.song) return;
+            const song = nx.song;
+            const nowSec = (typeof lyricsNowSec === 'function') ? lyricsNowSec() : (Date.now() / 1000);
+            const npObj = {
+                played_at: nowSec,
+                duration: Number(nx.duration) || 0,
+                elapsed: 0,
+                remaining: Number(nx.duration) || 0,
+                url: nx.url,
+                format: nx.format || (curSt.hasFlac ? 'FLAC' : 'MP3'),
+                song: song
+            };
+            lastNowPlaying = npObj;
+            lastPlayingNext = null;
+            currentRawUrl = nextFullUrl;
+            preloadedNextRawUrl = '';
+            queuedNextRawData = null;
+
+            const titleEl = document.getElementById('current-title');
+            const artistEl = document.getElementById('current-artist');
+            if (titleEl) { titleEl.innerText = song.title || curSt.name; titleEl.title = song.title || curSt.name; }
+            if (artistEl) { artistEl.innerText = song.artist || curSt.artist; artistEl.title = song.artist || curSt.artist; }
+            updateMediaSession(curSt, { title: song.title || curSt.name, artist: song.artist || curSt.artist });
+            if (typeof onNowPlayingForLyrics === 'function') {
+                onNowPlayingForLyrics(npObj);
+            }
+            sendRandomFMHeartbeat('heartbeat');
+            if (typeof fetchRadioMetrics === 'function') {
+                setTimeout(() => { fetchRadioMetrics(); }, 1500);
+            }
+        }
 
         function maybePreloadNextRawTrack() {
             const curSt = stationList.find(s => s.id === currentStationId);
             if (!curSt || !curSt.rawFolder || !lastPlayingNext || !lastPlayingNext.url) return;
             if (!audio.duration || !isFinite(audio.duration) || audio.duration <= 15) return;
             const rem = audio.duration - audio.currentTime;
-            if (rem > 0 && rem <= 8) {
+            if (rem > 0 && rem <= 12) {
                 const nextFullUrl = `${radioBaseUrl}${lastPlayingNext.url}`;
                 if (preloadedNextRawUrl !== nextFullUrl) {
                     preloadedNextRawUrl = nextFullUrl;
-                    fetch(nextFullUrl, { headers: { Range: 'bytes=0-524287' } }).catch(() => {});
+                    if (isNativeAudio && nativeAudioPlugin && typeof nativeAudioPlugin.queueNextUrl === 'function') {
+                        const nxSong = lastPlayingNext.song || {};
+                        queuedNextRawData = { url: nextFullUrl, nextObj: lastPlayingNext, stationId: curSt.id };
+                        nativeAudioPlugin.queueNextUrl({
+                            url: nextFullUrl,
+                            title: nxSong.title || curSt.name,
+                            artist: nxSong.artist || curSt.artist || '',
+                            artworkUrl: curSt.coverUrl || ''
+                        }).catch(() => {});
+                    } else {
+                        try {
+                            if (!rawPreloadAudio) {
+                                rawPreloadAudio = document.createElement('audio');
+                                rawPreloadAudio.preload = 'auto';
+                                rawPreloadAudio.muted = true;
+                            }
+                            if (rawPreloadAudio.src !== nextFullUrl) {
+                                rawPreloadAudio.src = nextFullUrl;
+                                rawPreloadAudio.load();
+                            }
+                        } catch (e) {}
+                    }
                 }
             }
         }
@@ -1400,6 +1470,7 @@
                 const seekOffset = Math.max(0, srvNow - (Number(np.played_at) || srvNow));
                 currentRawUrl = fullUrl;
                 preloadedNextRawUrl = '';
+                queuedNextRawData = null;
 
                 beginAudioSourceSwap();
                 audio.src = fullUrl;
@@ -1916,13 +1987,36 @@
             maybePreloadNextRawTrack();
         });
 
+        audio.addEventListener('tracktransition', ev => {
+            const curSt = stationList.find(s => s.id === currentStationId);
+            const url = (ev && ev.detail && ev.detail.url) || '';
+            if (curSt && curSt.rawFolder && queuedNextRawData && queuedNextRawData.stationId === curSt.id && (!url || queuedNextRawData.url === url)) {
+                applyRawTransitionUI(curSt, queuedNextRawData.nextObj, queuedNextRawData.url);
+            }
+        });
+
         audio.addEventListener('ended', () => {
             const curSt = stationList.find(s => s.id === currentStationId);
             if (curSt && curSt.isRandomFM) {
                 console.log('🎵 漫游当前曲目播放完毕，正在切下一首...');
                 skipRandomTrack();
             } else if (curSt && curSt.rawFolder) {
-                playRawStationTrack(true, curSt.id);
+                if (!isNativeAudio && lastPlayingNext && lastPlayingNext.url && preloadedNextRawUrl === `${radioBaseUrl}${lastPlayingNext.url}` && !rawTrackLoading) {
+                    const nx = lastPlayingNext;
+                    const nextFullUrl = preloadedNextRawUrl;
+                    beginAudioSourceSwap();
+                    audio.src = nextFullUrl;
+                    audio.load();
+                    applyRawTransitionUI(curSt, nx, nextFullUrl);
+                    audio.play().then(() => {
+                        setPlayerState('onair');
+                        startSpectrum();
+                    }).catch(() => {
+                        playRawStationTrack(true, curSt.id);
+                    });
+                } else {
+                    playRawStationTrack(true, curSt.id);
+                }
             }
         });
 

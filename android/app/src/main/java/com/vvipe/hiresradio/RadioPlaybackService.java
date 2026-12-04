@@ -11,6 +11,7 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.ForwardingPlayer;
+import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -26,6 +27,7 @@ public class RadioPlaybackService extends MediaSessionService {
         void onStateChanged(String state, boolean isPlaying);
         void onError(String message);
         void onRemoteAction(String action);
+        void onMediaItemTransition(String url);
     }
 
     public static volatile BridgeListener bridgeListener;
@@ -93,6 +95,19 @@ public class RadioPlaybackService extends MediaSessionService {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 emitState(exoPlayer.getPlaybackState(), isPlaying);
+            }
+
+            @Override
+            public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && mediaItem != null) {
+                    BridgeListener l = bridgeListener;
+                    if (l != null) {
+                        String uri = mediaItem.localConfiguration != null
+                                ? mediaItem.localConfiguration.uri.toString()
+                                : "";
+                        l.onMediaItemTransition(uri);
+                    }
+                }
             }
 
             @Override

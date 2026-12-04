@@ -79,6 +79,15 @@ public class NativeAudioPlugin extends Plugin {
                     notifyListeners("remoteAction", ev);
                 });
             }
+
+            @Override
+            public void onMediaItemTransition(String url) {
+                mainHandler.post(() -> {
+                    JSObject ev = new JSObject();
+                    ev.put("url", url != null ? url : "");
+                    notifyListeners("trackTransition", ev);
+                });
+            }
         };
     }
 
@@ -156,6 +165,33 @@ public class NativeAudioPlugin extends Plugin {
             }
             mediaController.prepare();
             mediaController.setPlayWhenReady(autoPlay);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void queueNextUrl(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+        String title = call.getString("title", "Hi-Res Radio");
+        String artist = call.getString("artist", "");
+        String artworkUrl = call.getString("artworkUrl", "");
+
+        withController(() -> {
+            MediaItem nextItem = new MediaItem.Builder()
+                    .setUri(url)
+                    .setMediaMetadata(buildMetadata(title, artist, artworkUrl))
+                    .build();
+            int count = mediaController.getMediaItemCount();
+            int curIdx = mediaController.getCurrentMediaItemIndex();
+            if (count > curIdx + 1) {
+                mediaController.replaceMediaItem(curIdx + 1, nextItem);
+            } else {
+                mediaController.addMediaItem(nextItem);
+            }
             call.resolve();
         });
     }
