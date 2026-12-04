@@ -14,11 +14,12 @@
         const LRCLIB_BASE = 'https://lrclib.net/api';
         // 网易云经本站 NPM 反代(/netease-lyric → music.163.com),同源免 CORS;两个入口域名都配了同款 location
         var NETEASE_BASE = `${getRouteBase()}/netease-lyric`;
-        const LYRICS_CACHE_KEY = 'radioLyricsCache_v4'; // v4: 条目新增 art(网易云专辑图)
+        const LYRICS_CACHE_KEY = 'radioLyricsCache_v5'; // v5: 网易云搜索带歌手名,清掉旧误判缓存
         // v3: 优先级翻转为「网易云优先」后,旧缓存全部作废(v1/v2 时代的结果来源/顺序都不同,直接清掉重查)
         try {
             localStorage.removeItem('radioLyricsCache_v1');
             localStorage.removeItem('radioLyricsCache_v2');
+            localStorage.removeItem('radioLyricsCache_v4');
         } catch (e) { /* 清理失败不影响功能 */ }
         const LYRICS_CACHE_MAX = 120;               // 缓存条数上限(LRU,歌词几 KB 一条,120 条远不到配额)
         const LYRICS_NEG_TTL = 24 * 3600 * 1000; // 「无歌词」负缓存 24 小时:LRCLIB 社区天天补录,隔天重查给新歌词机会
@@ -198,30 +199,36 @@
         // 曲库标签多源自网易云下载,歌名(含 Live 等后缀)按原样精确匹配;
         // 多歌手标签是「周深/李维」式斜杠分隔,拆开做宽松匹配;命中多首时选时长最接近的
         async function fetchLyricsFromNetease(song) {
-            let songs = [];
-            try {
-                const res = await lyricsFetch(`${NETEASE_BASE}/api/cloudsearch/pc?${lyricsQs({ s: song.title, type: 1, limit: 10 })}`);
-                if (res.ok) {
-                    const j = await res.json();
-                    songs = (j.result && j.result.songs) || [];
-                }
-            } catch (e) { return null; }
-            if (!songs.length) return null;
-
             const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
             const wantTitle = norm(song.title);
             const wantArtists = norm(song.artist).split(/[/\/,、&+]/).map(s => s.trim()).filter(Boolean);
 
-            const candidates = songs
-                .filter(s => norm(s.name) === wantTitle)
-                .map(s => ({
-                    id: s.id,
-                    artists: ((s.artists || s.ar) || []).map(a => norm(a.name)),
-                    duration: s.duration || s.dt || 0, // 时长单位 ms(兼容新旧两种返回形态)
-                    picUrl: ((s.album || s.al || {}).picUrl || '').replace(/^http:/, 'https:') + '?param=500y500' // T7: 专辑封面(https + 500px 缩放,主面板够用且省流量)
-                }))
-                .filter(c => !wantArtists.length || wantArtists.some(a =>
-                    c.artists.includes(a) || c.artists.some(x => x.includes(a) || a.includes(x))));
+            async function searchCandidates(query) {
+                let songs = [];
+                try {
+                    const res = await lyricsFetch(`${NETEASE_BASE}/api/cloudsearch/pc?${lyricsQs({ s: query, type: 1, limit: 10 })}`);
+                    if (res.ok) {
+                        const j = await res.json();
+                        songs = (j.result && j.result.songs) || [];
+                    }
+                } catch (e) { return []; }
+                return songs
+                    .filter(s => norm(s.name) === wantTitle)
+                    .map(s => ({
+                        id: s.id,
+                        artists: ((s.artists || s.ar) || []).map(a => norm(a.name)),
+                        duration: s.duration || s.dt || 0,
+                        picUrl: ((s.album || s.al || {}).picUrl || '').replace(/^http:/, 'https:') + '?param=500y500'
+                    }))
+                    .filter(c => !wantArtists.length || wantArtists.some(a =>
+                        c.artists.includes(a) || c.artists.some(x => x.includes(a) || a.includes(x))));
+            }
+
+            const primaryQuery = song.artist ? `${song.title} ${song.artist}`.trim() : song.title;
+            let candidates = await searchCandidates(primaryQuery);
+            if (!candidates.length && song.artist) {
+                candidates = await searchCandidates(song.title);
+            }
 
             if (!candidates.length) return null;
 
