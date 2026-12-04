@@ -145,8 +145,13 @@
                         }
                         const np = rawData && rawData.now_playing;
                         if (np && np.song) {
-                            lastNowPlaying = np;
                             lastPlayingNext = rawData.playing_next || null;
+                            if (typeof rawData.has_flac === 'boolean') activeStationObj.hasFlac = rawData.has_flac;
+                            const hasActiveRawAudio = (typeof currentRawUrl !== 'undefined' && !!currentRawUrl);
+                            if (hasActiveRawAudio) {
+                                return;
+                            }
+                            lastNowPlaying = np;
                             const titleEl = document.getElementById('current-title');
                             const artistEl = document.getElementById('current-artist');
                             if (titleEl && titleEl.textContent !== np.song.title) {

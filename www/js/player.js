@@ -1629,12 +1629,16 @@
                 cancelRetries();
                 userPausedFlag = false;
                 if (!isSameStation) {
+                    currentRawUrl = '';
+                    cancelRawPreload();
                     applyStationPlaceholderUI(station);
                     resetLyricsState();
                     updateCoverProgress();
                 }
                 applyStationTheme(station);
                 if (!autoPlay) {
+                    currentRawUrl = '';
+                    cancelRawPreload();
                     setPlayerState('standby');
                     beginAudioSourceSwap();
                     audio.pause();
@@ -1967,13 +1971,15 @@
             }
 
             const np = lastNowPlaying;
+            const curPos = (audio && isFinite(audio.currentTime)) ? audio.currentTime : 0;
+            const totalDur = (audio && audio.duration > 0 && isFinite(audio.duration)) ? audio.duration : (np ? Number(np.duration) || 0 : 0);
             // 加载中/暂停/无声预热/DJ 直播一律隐藏:停在半路的弧线不传达信息,反而像卡了
-            const show = !!(np && np.duration > 0 && !np.streamer && !audio.paused && !warmupMute);
+            const show = !!(np && totalDur > 0 && !np.streamer && !audio.paused && !warmupMute);
             svg.classList.toggle('on', !!show);
-            setTimecodePill(show, show ? (lyricsNowSec() - np.played_at) : 0, np ? np.duration : 0);
+            setTimecodePill(show, show ? curPos : 0, totalDur);
 
             if (show) {
-                const frac = Math.max(0, Math.min(1, (lyricsNowSec() - np.played_at) / np.duration));
+                const frac = Math.max(0, Math.min(1, curPos / totalDur));
                 const C = 2 * Math.PI * 48;
                 svg.querySelector('.cp-arc').style.strokeDashoffset = String(C * (1 - frac));
             }
@@ -1982,9 +1988,7 @@
             if (!tip) return;
             const nx = lastPlayingNext;
             if (show && nx && nx.song) {
-                // 倒计时用本曲剩余时间推算 —— playing_next.played_at 是排期表时刻,
-                // 有点歌/DJ 插播会漂移;本曲 remaining 严格贴住真实切换点
-                const secs = Math.max(0, Math.round(np.duration - (lyricsNowSec() - np.played_at)));
+                const secs = Math.max(0, Math.round(totalDur - curPos));
                 const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
                 const safeStr = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                 tip.innerHTML = `<div class="tip-song"><b>接下来</b>${safeStr(nx.song.title)} - ${safeStr(nx.song.artist)}</div>`
