@@ -1383,7 +1383,7 @@
             }
         }
 
-        async function playRawStationTrack(autoPlay = true, targetStationId = null) {
+        async function playRawStationTrack(autoPlay = true, targetStationId = null, allowSeek = true) {
             const reqStationId = targetStationId || currentStationId;
             const reqStation = stationList.find(s => s.id === reqStationId);
             if (!reqStation || !reqStation.rawFolder || rawTrackLoading) return;
@@ -1431,7 +1431,7 @@
 
                 const fullUrl = `${radioBaseUrl}${np.url}`;
                 const srvNow = Number(data && data.server_time) || (Date.now() / 1000);
-                const seekOffset = Math.max(0, srvNow - (Number(np.played_at) || srvNow));
+                const seekOffset = allowSeek ? Math.max(0, srvNow - (Number(np.played_at) || srvNow)) : 0;
                 currentRawUrl = fullUrl;
                 preloadedNextRawUrl = '';
                 queuedNextRawData = null;
@@ -1918,11 +1918,11 @@
                         startSpectrum();
                     }).catch(() => {
                         revokeActiveRawBlob();
-                        playRawStationTrack(true, curSt.id);
+                        playRawStationTrack(true, curSt.id, false);
                     });
                 } else {
                     cancelRawPreload();
-                    playRawStationTrack(true, curSt.id);
+                    playRawStationTrack(true, curSt.id, false);
                 }
             }
         });

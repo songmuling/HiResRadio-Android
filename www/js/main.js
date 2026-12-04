@@ -144,12 +144,18 @@
                         }
                         const np = rawData && rawData.now_playing;
                         if (np && np.song) {
-                            lastPlayingNext = rawData.playing_next || null;
                             if (typeof rawData.has_flac === 'boolean') activeStationObj.hasFlac = rawData.has_flac;
                             const hasActiveRawAudio = (typeof currentRawUrl !== 'undefined' && !!currentRawUrl);
                             if (hasActiveRawAudio) {
+                                const curUrl = (typeof lastNowPlaying !== 'undefined' && lastNowPlaying && lastNowPlaying.url) ? lastNowPlaying.url : '';
+                                if (curUrl && np.url && np.url !== curUrl) {
+                                    lastPlayingNext = np;
+                                } else {
+                                    lastPlayingNext = rawData.playing_next || null;
+                                }
                                 return;
                             }
+                            lastPlayingNext = rawData.playing_next || null;
                             lastNowPlaying = np;
                             const titleEl = document.getElementById('current-title');
                             const artistEl = document.getElementById('current-artist');
