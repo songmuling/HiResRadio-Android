@@ -1349,7 +1349,35 @@
         let currentRawUrl = '';
         let preloadedNextRawUrl = '';
         let queuedNextRawData = null;
-        let rawPreloadAudio = null;
+        let rawPreloadCtrl = null;
+        let preloadedNextBlobUrl = '';
+        let preloadedNextBlobFor = '';
+        let activeRawBlobUrl = '';
+
+        function revokeUnusedPreloadBlob() {
+            if (preloadedNextBlobUrl) {
+                try { URL.revokeObjectURL(preloadedNextBlobUrl); } catch (e) {}
+                preloadedNextBlobUrl = '';
+            }
+            preloadedNextBlobFor = '';
+        }
+
+        function cancelRawPreload() {
+            if (rawPreloadCtrl) {
+                try { rawPreloadCtrl.abort(); } catch (e) {}
+                rawPreloadCtrl = null;
+            }
+            preloadedNextRawUrl = '';
+            revokeUnusedPreloadBlob();
+            queuedNextRawData = null;
+        }
+
+        function revokeActiveRawBlob() {
+            if (activeRawBlobUrl) {
+                try { URL.revokeObjectURL(activeRawBlobUrl); } catch (e) {}
+                activeRawBlobUrl = '';
+            }
+        }
 
         function applyRawTransitionUI(curSt, nx, nextFullUrl) {
             if (!curSt || !nx || !nx.song) return;
@@ -1389,9 +1417,10 @@
             if (!curSt || !curSt.rawFolder || !lastPlayingNext || !lastPlayingNext.url) return;
             if (!audio.duration || !isFinite(audio.duration) || audio.duration <= 15) return;
             const rem = audio.duration - audio.currentTime;
-            if (rem > 0 && rem <= 12) {
+            if (rem > 0 && rem <= 15) {
                 const nextFullUrl = `${radioBaseUrl}${lastPlayingNext.url}`;
                 if (preloadedNextRawUrl !== nextFullUrl) {
+                    cancelRawPreload();
                     preloadedNextRawUrl = nextFullUrl;
                     if (isNativeAudio && nativeAudioPlugin && typeof nativeAudioPlugin.queueNextUrl === 'function') {
                         const nxSong = lastPlayingNext.song || {};
@@ -1403,17 +1432,20 @@
                             artworkUrl: curSt.coverUrl || ''
                         }).catch(() => {});
                     } else {
-                        try {
-                            if (!rawPreloadAudio) {
-                                rawPreloadAudio = document.createElement('audio');
-                                rawPreloadAudio.preload = 'auto';
-                                rawPreloadAudio.muted = true;
-                            }
-                            if (rawPreloadAudio.src !== nextFullUrl) {
-                                rawPreloadAudio.src = nextFullUrl;
-                                rawPreloadAudio.load();
-                            }
-                        } catch (e) {}
+                        const ctrl = new AbortController();
+                        rawPreloadCtrl = ctrl;
+                        fetch(nextFullUrl, { signal: ctrl.signal }).then(res => {
+                            if (!res.ok) throw new Error('Preload HTTP ' + res.status);
+                            return res.blob();
+                        }).then(blob => {
+                            if (ctrl.signal.aborted || preloadedNextRawUrl !== nextFullUrl) return;
+                            revokeUnusedPreloadBlob();
+                            preloadedNextBlobUrl = URL.createObjectURL(blob);
+                            preloadedNextBlobFor = nextFullUrl;
+                            if (rawPreloadCtrl === ctrl) rawPreloadCtrl = null;
+                        }).catch(() => {
+                            if (rawPreloadCtrl === ctrl) rawPreloadCtrl = null;
+                        });
                     }
                 }
             }
@@ -1472,6 +1504,8 @@
                 preloadedNextRawUrl = '';
                 queuedNextRawData = null;
 
+                cancelRawPreload();
+                revokeActiveRawBlob();
                 beginAudioSourceSwap();
                 audio.src = fullUrl;
                 const initDur = Number(np.duration) || 0;
@@ -2001,20 +2035,29 @@
                 console.log('🎵 漫游当前曲目播放完毕，正在切下一首...');
                 skipRandomTrack();
             } else if (curSt && curSt.rawFolder) {
-                if (!isNativeAudio && lastPlayingNext && lastPlayingNext.url && preloadedNextRawUrl === `${radioBaseUrl}${lastPlayingNext.url}` && !rawTrackLoading) {
+                const expectedUrl = (lastPlayingNext && lastPlayingNext.url) ? `${radioBaseUrl}${lastPlayingNext.url}` : '';
+                if (!isNativeAudio && expectedUrl && preloadedNextBlobUrl && preloadedNextBlobFor === expectedUrl && !rawTrackLoading) {
                     const nx = lastPlayingNext;
-                    const nextFullUrl = preloadedNextRawUrl;
+                    const blobToPlay = preloadedNextBlobUrl;
+                    preloadedNextBlobUrl = '';
+                    preloadedNextBlobFor = '';
+                    preloadedNextRawUrl = '';
+                    revokeActiveRawBlob();
+                    activeRawBlobUrl = blobToPlay;
                     beginAudioSourceSwap();
-                    audio.src = nextFullUrl;
+                    audio.src = blobToPlay;
                     audio.load();
-                    applyRawTransitionUI(curSt, nx, nextFullUrl);
+                    setPlayerState('buffering');
                     audio.play().then(() => {
+                        applyRawTransitionUI(curSt, nx, expectedUrl);
                         setPlayerState('onair');
                         startSpectrum();
                     }).catch(() => {
+                        revokeActiveRawBlob();
                         playRawStationTrack(true, curSt.id);
                     });
                 } else {
+                    cancelRawPreload();
                     playRawStationTrack(true, curSt.id);
                 }
             }
