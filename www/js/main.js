@@ -23,7 +23,7 @@
         function scheduleSongChangeFetch(np) {
             clearTimeout(songChangeTimer);
             songChangeTimer = null;
-            if (!np || !np.duration || np.streamer) return; // DJ 直播无固定时长,退回纯轮询
+            if (!np || !np.duration) return;
             // 提前 0.5s 起拉;若时刻已过(该换未换 = API 缓存滞后),2s 退避重试而非 0ms 自旋
             const delayMs = Math.max(2000, ((np.played_at + np.duration) - lyricsNowSec()) * 1000 - 500);
             songChangeTimer = setTimeout(fetchOnSongChange, delayMs);
@@ -52,7 +52,6 @@
 
         let latestRandomFMCount = 0;
         let randomFMCountsByStation = {};
-        let lastKnownAzuraCastTotal = 0;
 
         // 供随心漫游心跳返回时主动驱动 DOM 刷新 (起播/切歌即刻联动，0 秒无延迟，支持多漫游频道)
         window.updateMetricsWithRandomFM = function(payload) {
@@ -83,7 +82,7 @@
             // 立即叠加漫游总人数到全站总听众
             const metricTotal = document.getElementById('metric-total');
             if (metricTotal) {
-                const newTotal = lastKnownAzuraCastTotal + latestRandomFMCount;
+                const newTotal = latestRandomFMCount;
                 if (metricTotal.textContent !== String(newTotal)) {
                     metricTotal.textContent = newTotal;
                 }

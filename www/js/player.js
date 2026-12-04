@@ -344,7 +344,6 @@
 
         // 可调参数
         const POLL_INTERVAL = 10000;  // P3: 全站数据轮询间隔 (毫秒)
-        const BUFFER_DELAY = 2000;    // U4: 无声预缓冲时长 —— 起播后先静音播放 2 秒填满缓冲，再无缝出声（防首播/切台卡顿）
         const START_TIMEOUT = 8000;   // U3: 起播超时兜底：play() 8s 内没起播则回退 STANDBY
         const STALL_TIMEOUT = 2000;   // U3: 播放中卡顿兜底：waiting 后最多等 2 秒，超时则自动重试
         const MAX_STALL_RETRIES = 3;  // V2: 卡顿自动重试上限（超过后回退 STANDBY + 提示）
@@ -613,10 +612,7 @@
                 switchingStation = false;
             }
         }
-        let warmupMute = false;        // 是否处于无声预缓冲阶段（正在静音起播）
-        let savedUserMuted = false;    // 进入无声预缓冲前，用户真实的元素静音状态
-        let warmupTimer = null;        // 无声阶段结束（恢复音量）的定时器
-        let warmupGen = 0;             // 预缓冲代数：用于作废被切台打断的旧 play() 回调
+
 
         // (流配置统一用 streamPath 字段,历史双字段兼容垫片已随王菲频道数据归一而移除)
 
@@ -686,7 +682,6 @@
         }
         function scheduleRetry(reason) {
             if (userPausedFlag) return; // V2: 用户已暂停/切台，不自动重试
-            stopSilentWarmup();         // V2: 若正处无声预缓冲中，先作废旧 play() 回调，避免双播放竞争
             if (retryCount >= MAX_STALL_RETRIES) {
                 retryCount = 0;
                 setPlayerState('standby');
@@ -750,74 +745,13 @@
             // 非本地直出且非漫游的未知频道类型不再兜底
         }
 
-        // ==========================================
-        // 🔇 U4: 无声预缓冲引擎 —— 起播时先静音播放 2 秒，
-        // 让流真正被消费、缓冲填满，再恢复声音无缝切入，
-        // 避免首播/切台时缓冲未满导致的卡顿与破音
-        // ==========================================
-        function setWarmupMuted(muted) {
-            // Web Audio 引擎就绪时用 GainNode 精准静音（不阻塞频谱数据通道）；
-            // 引擎不可用时退化为元素级静音，双保险
-            if (warmupGainNode) warmupGainNode.gain.value = muted ? 0 : 1;
-            audio.muted = muted;
-        }
 
-        function clearWarmupTimer() {
-            if (warmupTimer) {
-                clearTimeout(warmupTimer);
-                warmupTimer = null;
-            }
-        }
-
-        // 结束无声预缓冲：恢复用户真实的静音状态，并作废旧 play() 回调
-        function stopSilentWarmup() {
-            if (!warmupMute && !warmupTimer) return;
-            warmupGen++; // 作废旧预缓冲的 play() 回调，防止迟到回调误操作新状态
-            warmupMute = false;
-            clearWarmupTimer();
-            setWarmupMuted(savedUserMuted);
-        }
-
-        // 启动无声预缓冲：立即静音起播让流真实流转，BUFFER_DELAY 后缓冲填满再恢复音量无缝出声
-        function startSilentWarmup() {
-            const gen = ++warmupGen;
-            savedUserMuted = audio.muted;
-            warmupMute = true;
-            setWarmupMuted(true);
-
-            // 起播超时兜底：play() 8s 内没真正出声则回退 STANDBY
-            schedulePlayTimeout();
-
-            audio.play()
-                .then(() => {
-                    if (gen !== warmupGen || !warmupMute) return; // 已被暂停/切台打断，忽略迟到回调
-                    clearPlayTimeout();
-                    // 无声预缓冲满 BUFFER_DELAY 后恢复音量，实现无缝出声
-                    warmupTimer = setTimeout(() => {
-                        warmupTimer = null;
-                        warmupMute = false;
-                        setWarmupMuted(savedUserMuted);
-                        setPlayerState('onair');
-                        startSpectrum();
-                    }, BUFFER_DELAY);
-                })
-                .catch(e => {
-                    if (gen !== warmupGen) return; // 旧流程的失败不再处理
-                    console.log("无声预缓冲播放失败或被拦截:", e);
-                    warmupMute = false;
-                    clearWarmupTimer();
-                    setWarmupMuted(savedUserMuted);
-                    setPlayerState('standby');
-                    clearPlayTimeout();
-                });
-        }
 
 
         // ==========================================
         // 🎛️ Web Audio API 频谱引擎
         // ==========================================
         let audioCtx, analyser, dataArray, canvasCtx, canvasEl;
-        let warmupGainNode = null;  // U4: 无声预缓冲的静音闸门 (GainNode)
         let preampNode = null;
         let eqBandNodes = [];
         let widthLL = null, widthLR = null, widthRL = null, widthRR = null;
@@ -1082,8 +1016,7 @@
                 dspCompNode.attack.value = 0.001;
                 dspCompNode.release.value = 0.08;
 
-                warmupGainNode = audioCtx.createGain();
-                warmupGainNode.gain.value = 1;
+
 
                 source.connect(analyser);
                 analyser.connect(preampNode);
@@ -1104,8 +1037,7 @@
                 widthRR.connect(merger, 0, 1);
 
                 merger.connect(dspCompNode);
-                dspCompNode.connect(warmupGainNode);
-                warmupGainNode.connect(audioCtx.destination);
+                dspCompNode.connect(audioCtx.destination);
 
                 applyEqSettings();
 
@@ -1578,7 +1510,6 @@
                 const el = document.getElementById(`item-${id}`);
                 if (el) el.classList.add('active');
 
-                stopSilentWarmup();
                 clearPlayTimeout();
                 cancelRetries();
                 randomFMConsecutiveErrors = 0;
@@ -1624,7 +1555,6 @@
                 const el = document.getElementById(`item-${id}`);
                 if (el) el.classList.add('active');
 
-                stopSilentWarmup();
                 clearPlayTimeout();
                 cancelRetries();
                 userPausedFlag = false;
@@ -1654,57 +1584,7 @@
                 return;
             }
 
-            // 频道级信息(歌名位/歌手位/封面/锁屏)只在真正切台时才写 ——
-            // 点击当前正在听的频道,不应把轮询写入的真实歌名冲掉成频道名
-            const isSameStation = currentStationId === id;
-            if (!isSameStation) {
-                applyStationPlaceholderUI(station);
-            }
 
-            // 更新列表选中状态
-            document.querySelectorAll('.station-item').forEach(el => el.classList.remove('active'));
-            document.getElementById(`item-${id}`).classList.add('active');
-
-            // 4. 核心切台与播放逻辑 (D3: 合并原两个起播分支)
-            if (!isSameStation) {
-                currentStationId = id;
-                localStorage.setItem('radioStationId', id); // 保存当前频道
-                applyStationTheme(station); // T1: 环境光跟随频道封面主色
-                // 不要立刻去请求！延迟 3 秒，等音频流连上服务器，且服务器更新了缓存后，再去拉取数据
-                // (D4: 首次延迟拉取 + 每 10s 轮询统一由 startPolling 管理)
-                startPolling(3000);
-                // U4: load() 会在播放中触发一次「中转 pause」，先标记忽略它，避免打断随后的无声预缓冲
-                beginAudioSourceSwap();
-                cancelRetries(); // V2: 切台即作废旧频道的自动重试
-                resetLyricsState(); // L1: 切台作废旧频道的歌词状态(新歌由下一次轮询喂入)
-                lastNowPlaying = lastPlayingNext = null; // T6: 进度数据一并作废,防止空窗期拿旧台进度走表
-                songArtSongId = null; currentDisplayArt = ''; // T7: 旧台歌图作废,封面/锁屏回到频道封面,新歌图到达再换
-                updateCoverProgress(); // 立即清空旧频道的进度环与下一首提示 DOM，防止残留
-                audio.load();
-            }
-
-            if (autoPlay) {
-                initWebAudio();
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
-                // 点了当前正在播的频道 → 直接返回，避免重进 BUFFERING 卡死
-                if (isSameStation && !audio.paused) return;
-
-                // 清除旧定时器，防止快速连点/切台时旧定时器乱插队
-                stopSilentWarmup(); // U4: 收尾进行中的无声预缓冲
-                clearPlayTimeout();
-                cancelRetries();        // V2: 新起播，清空旧的重试状态
-                userPausedFlag = false; // V2: 用户要求播放
-
-                // UI 瞬间进入缓冲状态
-                setPlayerState('buffering');
-
-                // U4: 无声预缓冲 —— 立即静音起播让流真实流转，2 秒后无缝出声（替代旧的「干等 2 秒再起播」）
-                startSilentWarmup();
-            } else if (!isSameStation) {
-                // 新频道且不自动播放 → 暂停（等价原 else 分支）
-                audio.pause();
-            }
         }
 
         // 播放/暂停切换
@@ -1748,25 +1628,8 @@
                     playRawStationTrack(true, station.id);
                     return;
                 }
-                initWebAudio();
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 
-                // 清除旧起播定时器，防止重复点击导致 play() 堆积
-                stopSilentWarmup(); // U4: 收尾进行中的无声预缓冲
-                clearPlayTimeout();
-                cancelRetries();        // V2: 用户手动起播，作废旧重试
-                userPausedFlag = false;
-
-                // 👇 核心 UX 优化：点下播放的瞬间，立即给出视觉反馈
-                setPlayerState('buffering');
-
-                // U4: 无声预缓冲 —— 立即静音起播让流真实流转，2 秒后无缝出声
-                startSilentWarmup();
-
-                // 立即拉取数据并重启定时器 (D4: 统一封装)
-                startPolling(0);
             } else {
-                stopSilentWarmup(); // U4: 收尾进行中的无声预缓冲
                 clearPlayTimeout();
                 cancelRetries();       // V2: 用户暂停，取消自动重试
                 stopRandomFMHeartbeat(true);
@@ -1843,8 +1706,8 @@
             clearRandomFMPauseDisconnect();
             deck.classList.add('is-playing'); // is-playing 专属管理：唱片转动 + 红点
             // U4: 无声预缓冲期间仍显示 BUFFERING，真正出声后才算 ON AIR
-            setPlayerState(warmupMute ? 'buffering' : 'onair');
-            if (!warmupMute) startSpectrum(); // U4: 无声阶段不点亮频谱，出声后再亮
+            setPlayerState('onair');
+            startSpectrum();
             clearPlayTimeout();              // U3: 起播成功，撤掉超时兜底
             syncMediaSessionState();
         });
@@ -1865,7 +1728,6 @@
                 return;
             }
             deck.classList.remove('is-playing');
-            stopSilentWarmup();              // U4: 用户主动暂停：结束无声预缓冲并恢复静音状态
             scheduleRandomFMPauseDisconnect(); // 硬件/系统级打断暂停时 4s 后平滑结束漫游心跳（切歌连播不断）
             setPlayerState('standby');
             startSpectrumDecay();            // P2.5: 暂停时频谱平滑回落，而不是瞬间冻结
@@ -1974,7 +1836,7 @@
             const curPos = (audio && isFinite(audio.currentTime)) ? audio.currentTime : 0;
             const totalDur = (audio && audio.duration > 0 && isFinite(audio.duration)) ? audio.duration : (np ? Number(np.duration) || 0 : 0);
             // 加载中/暂停/无声预热/DJ 直播一律隐藏:停在半路的弧线不传达信息,反而像卡了
-            const show = !!(np && totalDur > 0 && !np.streamer && !audio.paused && !warmupMute);
+            const show = !!(np && totalDur > 0 && !audio.paused);
             svg.classList.toggle('on', !!show);
             setTimecodePill(show, show ? curPos : 0, totalDur);
 
@@ -2004,16 +1866,14 @@
         // 遇到网络卡顿，缓冲区空了，正在拼命拉取数据
         audio.addEventListener('waiting', () => {
             setPlayerState('buffering'); // is-playing 保持原状，状态灯仍为红色脉冲
-            // 起播前的无声预缓冲期内不叠加卡顿兜底（由 BUFFER_DELAY + START_TIMEOUT 负责）
-            if (warmupMute) return;
             scheduleStallTimeout(); // 播放中卡顿：最多等 STALL_TIMEOUT，超时则中断回 STANDBY
         });
 
         // 缓冲区够了，恢复播放
         audio.addEventListener('playing', () => {
             // U4: 无声预缓冲期间仍显示 BUFFERING，真正出声后才算 ON AIR
-            setPlayerState(warmupMute ? 'buffering' : 'onair');
-            if (!warmupMute) startSpectrum();
+            setPlayerState('onair');
+            startSpectrum();
             clearPlayTimeout(); // 同时清理起播与卡顿超时
             cancelRetries();    // V2: 卡顿恢复，清空自动重试计数
             randomFMConsecutiveErrors = 0;
