@@ -148,6 +148,15 @@
                             const hasActiveRawAudio = (typeof currentRawUrl !== 'undefined' && !!currentRawUrl);
                             if (hasActiveRawAudio) {
                                 const curUrl = (typeof lastNowPlaying !== 'undefined' && lastNowPlaying && lastNowPlaying.url) ? lastNowPlaying.url : '';
+                                const prevNextUrl = (typeof lastPlayingNext !== 'undefined' && lastPlayingNext && lastPlayingNext.url) ? lastPlayingNext.url : '';
+                                const isServerFarAhead = (curUrl && np.url && np.url !== curUrl) && (
+                                    (np.url !== prevNextUrl) || (Number(np.elapsed) > 30)
+                                );
+                                if (isServerFarAhead && typeof audio !== 'undefined' && audio && !audio.paused
+                                    && typeof playRawStationTrack === 'function' && (typeof rawTrackLoading === 'undefined' || !rawTrackLoading)) {
+                                    playRawStationTrack(true, activeStationObj.id, true);
+                                    return;
+                                }
                                 if (curUrl && np.url && np.url !== curUrl) {
                                     lastPlayingNext = np;
                                 } else {
