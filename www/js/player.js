@@ -1334,6 +1334,14 @@
             const artistEl = document.getElementById('current-artist');
             if (titleEl) { titleEl.innerText = song.title || curSt.name; titleEl.title = song.title || curSt.name; }
             if (artistEl) { artistEl.innerText = song.artist || curSt.artist; artistEl.title = song.artist || curSt.artist; }
+            const badge = document.getElementById('quality-badge');
+            if (badge) {
+                const fmt = String(npObj.format || 'FLAC').toUpperCase();
+                badge.style.opacity = '1';
+                badge.style.pointerEvents = 'none';
+                badge.innerText = fmt;
+                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
+            }
             updateMediaSession(curSt, { title: song.title || curSt.name, artist: song.artist || curSt.artist });
             if (typeof onNowPlayingForLyrics === 'function') {
                 onNowPlayingForLyrics(npObj);
