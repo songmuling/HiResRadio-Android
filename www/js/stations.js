@@ -8,31 +8,30 @@ const IMAGE_BASE_URL = `${getRouteBase()}/file/headicon/`;
 const stationList = [
     {
         id: 'random_fm',
+        rawFolder: '__all__',
         name: '随心漫游',
-        artist: 'Roam Freely',
-        isRandomFM: true,
-        playlistId: '3778678',
+        artist: 'All-Star Mix',
         coverUrl: `${IMAGE_BASE_URL}music.png`,
         newUntil: '2126-12-31'
     },
-    {
-        id: 'western_fm',
-        name: '海外流行',
-        artist: 'Western Pop',
-        isRandomFM: true,
-        playlistId: '2809513713',
-        coverUrl: `${IMAGE_BASE_URL}west.png`,
-        newUntil: '2126-12-31'
-    },
-    {
-        id: 'hot_fm',
-        name: '爆款热歌',
-        artist: 'Viral Hits',
-        isRandomFM: true,
-        playlistId: '5338990334',
-        coverUrl: `${IMAGE_BASE_URL}RnR.jpg`,
-        newUntil: '2126-12-31'
-    },
+    // {
+    //     id: 'western_fm',
+    //     name: '海外流行',
+    //     artist: 'Western Pop',
+    //     isRandomFM: true,
+    //     playlistId: '2809513713',
+    //     coverUrl: `${IMAGE_BASE_URL}west.png`,
+    //     newUntil: '2126-12-31'
+    // },
+    // {
+    //     id: 'hot_fm',
+    //     name: '爆款热歌',
+    //     artist: 'Viral Hits',
+    //     isRandomFM: true,
+    //     playlistId: '5338990334',
+    //     coverUrl: `${IMAGE_BASE_URL}RnR.jpg`,
+    //     newUntil: '2126-12-31'
+    // },
     {
         id: 'xhd',
         rawFolder: '小虎队',
@@ -101,6 +100,7 @@ const stationList = [
     },
     {
         id: 'wow',
+        roamExclude: true,
         rawFolder: '魔兽世界',
         name: '魔兽世界',
         artist: 'World of Warcraft',
@@ -108,6 +108,7 @@ const stationList = [
     },
     {
         id: 'ow',
+        roamExclude: true,
         rawFolder: '守望先锋',
         name: '守望先锋',
         artist: 'Overwatch',
@@ -220,6 +221,7 @@ const stationList = [
     },
     {
         id: 'lvda',
+        roamExclude: true,
         rawFolder: '纯音乐',
         name: 'La Voix Des Anges',
         artist: 'Dominica',
@@ -227,6 +229,7 @@ const stationList = [
     },
     {
         id: 'gta5',
+        roamExclude: true,
         rawFolder: 'gta_5',
         name: '洛圣都广播 (GTA 5)',
         artist: 'Los Santos FM',
@@ -234,6 +237,7 @@ const stationList = [
     },
     {
         id: 'vc',
+        roamExclude: true,
         rawFolder: 'vice_city',
         name: '罪恶都市 (Vice City)',
         artist: 'Vice City FM',
