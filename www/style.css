@@ -1239,6 +1239,12 @@
             color: var(--text-main);
         }
 
+        .quality-badge.quality-m4a {
+            color: #7dd3fc;
+            border-color: rgba(56, 189, 248, 0.35);
+            background: rgba(56, 189, 248, 0.08);
+        }
+
         .quality-badge.quality-flac {
             color: #07120e;
             background: var(--accent);

@@ -345,8 +345,9 @@
                     q.style.opacity = '1';
                     q.style.cursor = 'default';
                 } else {
+                    const npFmt = (typeof lastNowPlaying !== 'undefined' && lastNowPlaying && lastNowPlaying.format) ? String(lastNowPlaying.format).toUpperCase() : '';
                     const hasFlac = !!(st && (st.hasFlac !== undefined ? st.hasFlac : !['wow', 'jay', 'tyl', 'gta5', 'vc'].includes(st.id)));
-                    q.textContent = st ? (hasFlac ? 'FLAC' : 'MP3') : '—';
+                    q.textContent = st ? (npFmt || (hasFlac ? 'FLAC' : 'M4A')) : '—';
                     q.style.opacity = '1';
                     q.style.cursor = 'default';
                 }

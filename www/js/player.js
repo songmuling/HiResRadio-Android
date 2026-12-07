@@ -282,6 +282,7 @@
                 source: location.pathname.startsWith('/dev') ? 'dev' : 'pro',
                 song: songName,
                 artist: artistName,
+                format: String((typeof lastNowPlaying !== 'undefined' && lastNowPlaying && lastNowPlaying.format) || (curSt && curSt.isRandomFM && typeof currentRandomQuality !== 'undefined' && currentRandomQuality) || 'FLAC').toUpperCase(),
                 referer: (typeof getRouteBase === 'function' ? getRouteBase() : window.radioBaseUrl) || window.location.href
             };
 
@@ -1321,7 +1322,7 @@
                 elapsed: 0,
                 remaining: Number(nx.duration) || 0,
                 url: nx.url,
-                format: nx.format || (curSt.hasFlac ? 'FLAC' : 'MP3'),
+                format: nx.format || (curSt.hasFlac ? 'FLAC' : 'M4A'),
                 song: song
             };
             lastNowPlaying = npObj;
@@ -1340,7 +1341,7 @@
                 badge.style.opacity = '1';
                 badge.style.pointerEvents = 'none';
                 badge.innerText = fmt;
-                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
+                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : ((fmt === 'M4A' || fmt === 'AAC') ? 'm4a' : 'mp3')}`;
             }
             updateMediaSession(curSt, { title: song.title || curSt.name, artist: song.artist || curSt.artist });
             if (typeof onNowPlayingForLyrics === 'function') {

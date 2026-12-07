@@ -185,7 +185,7 @@
                                 badge.style.opacity = '1';
                                 badge.style.pointerEvents = 'none';
                                 badge.innerText = fmt;
-                                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : 'mp3'}`;
+                                badge.className = `quality-badge quality-${fmt === 'FLAC' ? 'flac' : ((fmt === 'M4A' || fmt === 'AAC') ? 'm4a' : 'mp3')}`;
                             }
                             if (typeof onNowPlayingForLyrics === 'function') {
                                 onNowPlayingForLyrics(np);
