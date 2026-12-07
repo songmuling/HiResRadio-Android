@@ -14,12 +14,13 @@
         const LRCLIB_BASE = 'https://lrclib.net/api';
         // 网易云经本站 NPM 反代(/netease-lyric → music.163.com),同源免 CORS;两个入口域名都配了同款 location
         var NETEASE_BASE = `${getRouteBase()}/netease-lyric`;
-        const LYRICS_CACHE_KEY = 'radioLyricsCache_v5'; // v5: 网易云搜索带歌手名,清掉旧误判缓存
+        const LYRICS_CACHE_KEY = 'radioLyricsCache_v6'; // v6: 歌名归一化忽略撇号/标点差异，重查封面
         // v3: 优先级翻转为「网易云优先」后,旧缓存全部作废(v1/v2 时代的结果来源/顺序都不同,直接清掉重查)
         try {
             localStorage.removeItem('radioLyricsCache_v1');
             localStorage.removeItem('radioLyricsCache_v2');
             localStorage.removeItem('radioLyricsCache_v4');
+            localStorage.removeItem('radioLyricsCache_v5');
         } catch (e) { /* 清理失败不影响功能 */ }
         const LYRICS_CACHE_MAX = 120;               // 缓存条数上限(LRU,歌词几 KB 一条,120 条远不到配额)
         const LYRICS_NEG_TTL = 24 * 3600 * 1000; // 「无歌词」负缓存 24 小时:LRCLIB 社区天天补录,隔天重查给新歌词机会
@@ -199,7 +200,7 @@
         // 曲库标签多源自网易云下载,歌名(含 Live 等后缀)按原样精确匹配;
         // 多歌手标签是「周深/李维」式斜杠分隔,拆开做宽松匹配;命中多首时选时长最接近的
         async function fetchLyricsFromNetease(song) {
-            const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+            const norm = s => String(s || '').toLowerCase().replace(/['’`′\-.,!?！？，。·\s]+/g, '');
             const wantTitle = norm(song.title);
             const wantArtists = norm(song.artist).split(/[/\/,、&+]/).map(s => s.trim()).filter(Boolean);
 
