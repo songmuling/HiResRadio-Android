@@ -119,7 +119,7 @@ const stationList = [
         rawFolder: '一人一首成名曲',
         name: '一人一首成名曲',
         artist: '群星',
-        coverUrl: `${IMAGE_BASE_URL}1792836990665_1785989826074_default.jpg`
+        coverUrl: `${IMAGE_BASE_URL}1796712050910_109951163176551918.jpg`
     },
     {
         id: 'wf',
